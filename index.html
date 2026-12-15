@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS1 Fall Semester Exam — Interactive Concept Review</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Disable font ligatures so Python operators (!=, >=, <=, ==) render as distinct characters */
+    body, pre, code {
+      font-variant-ligatures: none;
+      -webkit-font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .code-block {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+      white-space: pre;
+      tab-size: 4;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased text-slate-900 bg-slate-50 selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Resume / Backup Progress Modal -->
+  <div id="resume-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="resume-modal-title">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h2 id="resume-modal-title" class="text-base sm:text-lg font-bold">Resume or Backup Study Progress</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Save your Resume Code or .json backup before closing or reloading Google Sites.</p>
+        </div>
+        <button id="close-resume-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <!-- Current Resume Code Box -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="current-resume-code-box" class="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Your Current Resume Code (Also saved inside your PDF report)
+            </label>
+            <button id="modal-copy-code-btn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+              Copy Code
+            </button>
+          </div>
+          <textarea id="current-resume-code-box" readonly rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs text-slate-800 focus:outline-hidden select-all"></textarea>
+        </div>
+
+        <!-- Paste Resume Code Section -->
+        <div class="pt-4 border-t border-slate-200">
+          <label for="paste-resume-code-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            Paste a Resume Code to Restore Progress
+          </label>
+          <textarea id="paste-resume-code-input" rows="3" placeholder="Paste code starting with CS1R- here..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+            <button id="apply-resume-code-btn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+              Restore From Resume Code
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="download-json-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                Download Backup (.json)
+              </button>
+              <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                Upload .json
+                <input id="upload-json-input" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Centered Wrapper (Optimized for Google Sites Embed) -->
+  <div class="max-w-[940px] mx-auto px-3 sm:px-6 py-5 sm:py-8">
+
+    <!-- Top Header & Student Info Card -->
+    <header class="bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden mb-5">
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-5 sm:px-7 py-6 text-white">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold tracking-wide">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                CMU CS Academy Python • 400×400 Canvas
+              </span>
+              <!-- Layer B: Dynamic Storage Environment Status Pill -->
+              <span id="storage-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/20 border-emerald-400/30 text-emerald-200">
+                <span id="storage-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="storage-status-text">Auto-Save Active</span>
+              </span>
+            </div>
+
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              CS1 Fall Semester Exam — Interactive Concept Review
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-sm">
+              38 concept-aligned practice problems across 7 topics with attempt tracking, progressive hints, and offline PDF study reports.
+            </p>
+          </div>
+
+          <!-- Header Action Buttons: Copy Resume Code, Resume Progress, Save PDF -->
+          <div class="flex flex-col items-start lg:items-end gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="header-copy-code-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-xs border border-indigo-400/30 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy Resume Code
+              </button>
+
+              <button id="header-resume-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-600 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                Resume Progress
+              </button>
+
+              <button id="top-pdf-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-xs transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Save Study Report as PDF
+              </button>
+            </div>
+
+            <!-- Inline Copyable Resume Code Fallback Bar (Shown if clipboard is restricted or user clicks Copy Resume Code) -->
+            <div id="inline-code-fallback" class="hidden w-full max-w-md bg-slate-950/75 border border-indigo-400/40 rounded-xl p-2 text-xs">
+              <div class="flex items-center justify-between text-indigo-200 font-semibold mb-1">
+                <span>Resume Code (Press Ctrl+C / Cmd+C to copy):</span>
+                <button id="hide-inline-code-btn" type="button" class="text-slate-400 hover:text-white cursor-pointer">Hide</button>
+              </div>
+              <input id="inline-code-input" type="text" readonly class="w-full px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] border border-slate-700 focus:outline-hidden select-all" />
+            </div>
+
+            <!-- Inline PDF Download / Open in New Tab Backup Links -->
+            <div id="top-pdf-fallback" class="hidden text-xs text-emerald-200 bg-slate-950/70 px-3 py-1.5 rounded-lg border border-emerald-400/30"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Google Sites Sandbox Info Notice (Shown automatically when running inside null-origin iframe) -->
+      <div id="sandbox-warning-banner" class="hidden px-5 sm:px-7 py-2.5 bg-amber-50 border-t border-amber-200 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong>Google Sites Embed Notice:</strong> Google Sites blocks browser storage inside embedded widgets when the page reloads. Click <strong>Copy Resume Code</strong> or <strong>Save Study Report as PDF</strong> before refreshing so you can resume anytime.
+        </span>
+      </div>
+
+      <!-- Student Information Strip -->
+      <div class="px-5 sm:px-7 py-4 bg-slate-50/80 border-t border-slate-200/80">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label for="student-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              Student Name
+            </label>
+            <input id="student-name" type="text" placeholder="Enter your full name..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="student-period" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              Period
+            </label>
+            <input id="student-period" type="text" placeholder="e.g., 3rd" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="student-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              Date
+            </label>
+            <input id="student-date" type="date" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Progress, Attempt Metrics, Mode Switcher, Topic Filter & Question Navigator -->
+    <section class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6 mb-6">
+      <!-- Live Metrics Strip (No Reset Button) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+          <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            Solved: <span id="stat-solved" class="text-emerald-600 font-bold">0 / 38 (0%)</span>
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+            1st-Try Correct: <span id="stat-first-try" class="text-indigo-600 font-bold">0</span>
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+            Total Attempts: <span id="stat-attempts" class="text-sky-700 font-bold">0</span>
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            Hints Used: <span id="stat-hints" class="text-amber-600 font-bold">0</span>
+          </span>
+        </div>
+
+        <button id="toolbar-resume-link" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline cursor-pointer">
+          Backup / Restore Code
+        </button>
+      </div>
+
+      <!-- Progress Bar (Tracks Solved Questions out of 38) -->
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-5 border border-slate-200/60">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+
+      <!-- Mode Switcher & Topic Dropdown -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-4 border-t border-slate-100">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mode:</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+            <button id="mode-study-btn" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-xs">
+              Study Mode
+            </button>
+            <button id="mode-test-btn" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+              Practice Test Mode
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <label for="topic-select" class="text-xs font-bold uppercase tracking-wider text-slate-500 shrink-0">
+            Topic Filter:
+          </label>
+          <select id="topic-select" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-medium text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="ALL">All Topics (38 Questions)</option>
+            <option value="Topic 1: Python Basics & Shapes">Topic 1: Python Basics & Shapes</option>
+            <option value="Topic 2: Functions & Parameters">Topic 2: Functions & Parameters</option>
+            <option value="Topic 3: Mouse & Key Events">Topic 3: Mouse & Key Events</option>
+            <option value="Topic 4: Conditionals & Compound Logic">Topic 4: Conditionals & Compound Logic</option>
+            <option value="Topic 5: Groups, Properties & Hit-Testing">Topic 5: Groups, Properties & Hit-Testing</option>
+            <option value="Topic 6: Animation with onStep">Topic 6: Animation with onStep</option>
+            <option value="Topic 7: Binary Numbers">Topic 7: Binary Numbers</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Topic Quick Filter Pills -->
+      <div id="topic-pills" class="flex flex-wrap gap-1.5 mt-4"></div>
+
+      <!-- Interactive Question Navigator Grid -->
+      <div class="mt-5 pt-4 border-t border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Question Navigator (1–38)</span>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-500">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-300"></span>Unanswered</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-100 border border-indigo-400"></span>Selected</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>Solved (Locked)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>Missed (Retry)</span>
+          </div>
+        </div>
+        <div id="question-navigator" class="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-[repeat(13,minmax(0,1fr))] gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Practice Test Mode Banner -->
+    <div id="test-mode-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-indigo-950">Practice Test Mode Active</h2>
+          <p class="text-xs text-indigo-800 mt-0.5">
+            Select your answers across the questions. When ready, click <strong>Grade Practice Test</strong>. Correct answers lock permanently; missed questions stay open so you can review hints, change answers, and re-grade.
+          </p>
+        </div>
+      </div>
+      <button id="top-grade-test-btn" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+        Grade Practice Test
+      </button>
+    </div>
+
+    <!-- Questions Container -->
+    <main id="questions-container" class="space-y-5"></main>
+
+    <!-- Bottom Action & Summary Card -->
+    <footer class="mt-8 bg-white rounded-2xl shadow-xs border border-slate-200/90 p-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Ready to Save Your Study Report?</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Generates an instant offline PDF report containing your Solved count, 1st-Try accuracy, attempt counts, Resume Code, 7-Topic Mastery Table, and active-recall study notes.
+          </p>
+          <div id="bottom-pdf-fallback" class="hidden mt-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button id="bottom-copy-code-btn" type="button" class="px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-semibold transition cursor-pointer">
+            Copy Resume Code
+          </button>
+          <button id="bottom-grade-test-btn" type="button" class="hidden px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            Grade Practice Test
+          </button>
+          <button id="bottom-pdf-btn" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Save Study Report as PDF
+          </button>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. QUESTION BANK (38 Pure Plain-Text Questions Across 7 Topics)
+    // Answer key distribution: A=9, B=10, C=10, D=9 (balanced, non-repetitive)
+    // =========================================================================
+    const TOPICS = [
+      'Topic 1: Python Basics & Shapes',
+      'Topic 2: Functions & Parameters',
+      'Topic 3: Mouse & Key Events',
+      'Topic 4: Conditionals & Compound Logic',
+      'Topic 5: Groups, Properties & Hit-Testing',
+      'Topic 6: Animation with onStep',
+      'Topic 7: Binary Numbers'
+    ];
+
+    const QUESTIONS = [
+      // =======================================================================
+      // TOPIC 1: Python Basics & Shapes (6 Questions: Q1 - Q6)
+      // =======================================================================
+      {
+        id: 1,
+        topic: 'Topic 1: Python Basics & Shapes',
+        prompt: 'Which statement accurately describes how Python handles a comment in a CMU CS Academy program?',
+        code: "# Set up the sky backdrop\nRect(0, 0, 400, 400, fill='skyBlue')",
+        options: [
+          'A comment displays a text label at the top-left corner of the canvas.',
+          'Any text starting with # through the end of that line is ignored by Python when the program runs.',
+          'Adding # sets the fill color of the next shape to dark gray.',
+          'A comment must be enclosed inside double quotation marks to avoid a syntax error.'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Think about why programmers write comments in their code for humans to read.',
+        hint2: 'In Python, the # symbol starts a single-line comment that the computer skips completely during execution.',
+        explanation: 'In Python, any characters from # to the end of the line form a comment. Python ignores comments completely at runtime—they never draw anything on the canvas or affect shape properties.'
+      },
+      {
+        id: 2,
+        topic: 'Topic 1: Python Basics & Shapes',
+        prompt: 'Which line of code draws a rectangle whose top-left corner is at (65, 140), with a width of 120 and a height of 45?',
+        code: "# Rect(left, top, width, height)",
+        options: [
+          'Rect(65, 140, 120, 45)',
+          'Rect(65, 140, 185, 185)',
+          'Rect(140, 65, 45, 120)',
+          'Rect(120, 45, 65, 140)'
+        ],
+        correctIndex: 0, // A
+        hint1: 'In CMU CS Academy, Rect takes (left, top, width, height) — not bottom-right coordinates.',
+        hint2: 'Match left=65, top=140, width=120, and height=45 in exact positional order.',
+        explanation: 'Rect(left, top, width, height) uses the top-left (x, y) corner followed directly by width and height: Rect(65, 140, 120, 45).'
+      },
+      {
+        id: 3,
+        topic: 'Topic 1: Python Basics & Shapes',
+        prompt: 'Which line of code creates a 7-pointed star centered at (200, 200) with a radius of 55, a gold fill, and a black border?',
+        code: "# Star(centerX, centerY, radius, points, fill=..., border=...)",
+        options: [
+          "Star(200, 200, 7, 55, fill='gold', border='black')",
+          "Star(200, 200, 55, 7, fill=gold, border=black)",
+          "Star(200, 200, 55, 7, fill='gold', border='black')",
+          "Star(200, 200, 55, 7, fill='black', border='gold')"
+        ],
+        correctIndex: 2, // C
+        hint1: 'Check two things: Does radius come before points? Are color names enclosed in quotation marks?',
+        hint2: 'Star takes (centerX, centerY, radius, points), so 55 comes before 7, and color strings need quotes.',
+        explanation: "Star(centerX, centerY, radius, points) places radius (55) before points (7), and color names must be string literals in quotes: fill='gold', border='black'."
+      },
+      {
+        id: 4,
+        topic: 'Topic 1: Python Basics & Shapes',
+        prompt: 'Which change makes the triangle below have a black outline with a completely transparent (unfilled) interior?',
+        code: "Polygon(100, 100, 300, 100, 200, 300, fill='black')",
+        options: [
+          "Set opacity=0 and border='black'.",
+          "Set fill=None and border='black'.",
+          "Set fill=None and borderWidth=5 only.",
+          "Set fill='white' and opacity=0."
+        ],
+        correctIndex: 1, // B
+        hint1: 'Watch out for opacity=0: opacity affects the ENTIRE shape, including its border!',
+        hint2: 'To remove only the interior fill while keeping a visible outline, set fill to None and give border a color.',
+        explanation: "Setting fill=None makes the interior transparent while keeping the border visible (once you set border='black'). Setting opacity=0 hides both the fill and the border."
+      },
+      {
+        id: 5,
+        topic: 'Topic 1: Python Basics & Shapes',
+        prompt: 'The oval shown below is drawn with Oval(220, 160, 140, 80). Which Line command connects its top-most point to its right-most point?',
+        code: "Oval(220, 160, 140, 80)",
+        hasOvalSvg: true,
+        options: [
+          'Line(220, 200, 290, 160)',
+          'Line(220, 80, 360, 160)',
+          'Line(150, 160, 220, 120)',
+          'Line(220, 120, 290, 160)'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Width (140) and height (80) are full diameters across the oval, so the distance from the center to any edge is HALF of each!',
+        hint2: 'Top-most point: y = 160 - (80 / 2) = 120, so (220, 120). Right-most point: x = 220 + (140 / 2) = 290, so (290, 160).',
+        explanation: 'An oval’s horizontal radius is width / 2 = 140 / 2 = 70, and its vertical radius is height / 2 = 80 / 2 = 40. Moving up 40 from (220, 160) reaches (220, 120), and moving right 70 reaches (290, 160).'
+      },
+      {
+        id: 6,
+        topic: 'Topic 1: Python Basics & Shapes',
+        prompt: 'Which shape is in front after all six lines of code below finish running?',
+        code: "r = Rect(100, 100, 200, 200, fill='blue')\nc = Circle(200, 200, 80, fill='green')\ns = Star(200, 200, 40, 5, fill='gold')\nc.toFront()\nr.toFront()\ns.toBack()",
+        options: [
+          'r',
+          's',
+          'c',
+          'All three shapes are at the exact same depth.'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Trace the order of shapes from back to front step-by-step after each layering call.',
+        hint2: 'Initially [r, c, s]. c.toFront() -> [r, s, c]. r.toFront() -> [s, c, r]. s.toBack() -> [s, c, r].',
+        explanation: 'Starting back-to-front: [r, c, s]. After c.toFront(): [r, s, c]. After r.toFront(): [s, c, r]. After s.toBack(): s is already in the back, leaving r at the very front.'
+      },
+
+      // =======================================================================
+      // TOPIC 2: Functions & Parameters (4 Questions: Q7 - Q10)
+      // =======================================================================
+      {
+        id: 7,
+        topic: 'Topic 2: Functions & Parameters',
+        prompt: 'Which statement about defining a function in Python is correct?',
+        code: "def drawEmblem():\n    Circle(200, 200, 45, fill='crimson')",
+        options: [
+          'Defining a function immediately runs its body and draws the circle.',
+          'Every function definition must include at least two parameters.',
+          'A function must be called on a line before its def header.',
+          'A function may be defined with zero parameters inside its parentheses.'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Look closely at the parentheses in def drawEmblem(): — is anything required inside them?',
+        hint2: 'Defining a function only teaches Python what to do later; it can accept 0, 1, or many parameters.',
+        explanation: 'A function can be defined with zero parameters (empty parentheses), such as def drawEmblem():. Defining a function does not execute its body until the function is actually called.'
+      },
+      {
+        id: 8,
+        topic: 'Topic 2: Functions & Parameters',
+        prompt: 'What happens when the mouse is pressed at (260, 90)?',
+        code: "def drawMarker(x, y):\n    Star(x, y, 15, 5)\n\ndef onMousePress(mouseX, mouseY):\n    if (mouseX > 200):\n        drawMarker(mouseX)\n    else:\n        drawMarker(mouseX, mouseY)",
+        options: [
+          'A star is drawn at (90, 260).',
+          'A star is drawn at (260, 90).',
+          'An error occurs because drawMarker is missing an argument.',
+          'Nothing is drawn and no error occurs.'
+        ],
+        correctIndex: 2, // C
+        hint1: 'Trace which branch of the if/else runs when mouseX is 260.',
+        hint2: '260 > 200 is True, so Python calls drawMarker(mouseX) with only ONE argument, even though drawMarker(x, y) requires TWO.',
+        explanation: 'Since mouseX (260) > 200, Python enters the if branch and calls drawMarker(mouseX). Because drawMarker(x, y) requires two arguments and only received one, Python raises a TypeError.'
+      },
+      {
+        id: 9,
+        topic: 'Topic 2: Functions & Parameters',
+        prompt: 'Given the helper function below, which call draws a circle centered at (90, 140) with radius 25 and a purple fill?',
+        code: "def drawDot(x, y, color):\n    Circle(x, y, 25, fill=color)",
+        options: [
+          "drawDot(90, 140, 25, 'purple')",
+          "drawDot(90, 140, 'purple')",
+          "drawDot(90, 140)",
+          "drawDot(140, 90, 'purple')"
+        ],
+        correctIndex: 1, // B
+        hint1: 'Count how many parameters drawDot(x, y, color) lists in its def header.',
+        hint2: 'The radius 25 is already hardcoded inside the function body, so pass only 3 arguments in order: x, y, color.',
+        explanation: "drawDot takes 3 parameters (x, y, color) because radius 25 is already hardcoded inside Circle(x, y, 25, fill=color). Calling drawDot(90, 140, 'purple') matches all 3 parameters."
+      },
+      {
+        id: 10,
+        topic: 'Topic 2: Functions & Parameters',
+        prompt: 'What is printed when check(4) is called?',
+        code: "def check(n):\n    if (n > 2):\n        print('A')\n    if (n == 6):\n        print('B')\n    else:\n        print('C')",
+        options: [
+          'A followed by C',
+          'A only',
+          'B followed by C',
+          'C only'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Notice that there are TWO separate if statements inside check(n).',
+        hint2: "First, 4 > 2 is True so 'A' prints. Next, Python checks the second if/else: 4 == 6 is False so its else prints 'C'.",
+        explanation: "With n = 4, the first if (4 > 2) is True and prints 'A'. Python then evaluates the separate if/else block: 4 == 6 is False, so the else branch prints 'C'. Thus 'A' followed by 'C' is printed."
+      },
+
+      // =======================================================================
+      // TOPIC 3: Mouse & Key Events (6 Questions: Q11 - Q16)
+      // =======================================================================
+      {
+        id: 11,
+        topic: 'Topic 3: Mouse & Key Events',
+        prompt: 'Which event function is automatically called when the mouse moves while a mouse button is held down?',
+        code: "# Called repeatedly while dragging across the canvas",
+        options: [
+          'onMouseMove',
+          'onMouseRelease',
+          'onMousePress',
+          'onMouseDrag'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Distinguish between moving the mouse freely versus moving it while holding a button down.',
+        hint2: 'onMouseMove fires when no button is pressed; dragging with a button held down uses onMouseDrag.',
+        explanation: 'onMouseDrag(x, y) is called automatically whenever the mouse moves while a mouse button is held down. onMouseMove runs only when no mouse button is held.'
+      },
+      {
+        id: 12,
+        topic: 'Topic 3: Mouse & Key Events',
+        prompt: 'Which condition is true when a mouse position is in the top half of the 400 by 400 canvas, not including the middle line?',
+        code: "# Canvas spans x from 0 to 400 and y from 0 to 400",
+        options: [
+          'mouseX > 200',
+          'mouseY > 200',
+          'mouseY < 200',
+          'mouseX < 200'
+        ],
+        correctIndex: 2, // C
+        hint1: 'In CMU CS Academy, y = 0 is at the TOP of the canvas and y = 400 is at the BOTTOM.',
+        hint2: 'The horizontal middle line is y = 200, so points above it have mouseY values smaller than 200.',
+        explanation: 'Because y = 0 is the top edge of the canvas and y = 200 is the middle horizontal line, mouseY < 200 is true for the top half (excluding the middle line).'
+      },
+      {
+        id: 13,
+        topic: 'Topic 3: Mouse & Key Events',
+        prompt: 'When the mouse is released at (150, 220), where is the second circle centered?',
+        code: "def onMouseRelease(mouseX, mouseY):\n    Circle(mouseX, mouseY, 20)\n    Circle(mouseX - 30, mouseY + 40, 15)",
+        options: [
+          '(150, 220)',
+          '(120, 260)',
+          '(180, 180)',
+          '(120, 180)'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Substitute mouseX = 150 and mouseY = 220 into the second Circle call.',
+        hint2: 'Calculate 150 - 30 for the X coordinate and 220 + 40 for the Y coordinate.',
+        explanation: 'Substituting mouseX = 150 and mouseY = 220 into Circle(mouseX - 30, mouseY + 40, 15) gives center (150 - 30, 220 + 40) = (120, 260).'
+      },
+      {
+        id: 14,
+        topic: 'Topic 3: Mouse & Key Events',
+        prompt: 'What are the circle’s radius and centerX after two mouse presses?',
+        code: "c = Circle(100, 200, 20)\n\ndef onMousePress(x, y):\n    c.radius += 5\n    c.centerX = c.centerX + 10",
+        options: [
+          'radius = 30, centerX = 120',
+          'radius = 30, centerX = 80',
+          'radius = 25, centerX = 110',
+          'radius = 20, centerX = 120'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Each mouse press runs both lines inside onMousePress once.',
+        hint2: 'Start at radius=20, centerX=100. Press 1 -> radius=25, centerX=110. Press 2 -> add 5 and 10 again!',
+        explanation: 'Initially radius = 20 and centerX = 100. After 2 mouse presses: radius = 20 + 5 + 5 = 30, and centerX = 100 + 10 + 10 = 120.'
+      },
+      {
+        id: 15,
+        topic: 'Topic 3: Mouse & Key Events',
+        prompt: 'What is drawn when the user presses the a key and then releases it?',
+        code: "def onKeyPress(key):\n    Circle(100, 100, 20)\n\ndef onKeyRelease(key):\n    if (key == 'b'):\n        Star(300, 300, 20, 5)",
+        options: [
+          'Neither shape.',
+          'Only a star.',
+          'Both a circle and a star.',
+          'Only a circle.'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Check if onKeyPress has any condition restricting which key draws the circle.',
+        hint2: "Pressing 'a' triggers onKeyPress (no if check, so Circle draws), then releasing 'a' triggers onKeyRelease where key == 'b' is False.",
+        explanation: "When 'a' is pressed, onKeyPress runs unconditionally and draws the circle. When 'a' is released, onKeyRelease runs, but key == 'b' is False, so no star is drawn."
+      },
+      {
+        id: 16,
+        topic: 'Topic 3: Mouse & Key Events',
+        prompt: 'Which condition correctly checks whether the left arrow key is being held inside onKeyHold(keys)?',
+        code: "def onKeyHold(keys):\n    # Move player left while left arrow is held",
+        options: [
+          "key == 'left'",
+          "'left' and keys",
+          "'left' in keys",
+          "keys == 'left'"
+        ],
+        correctIndex: 2, // C
+        hint1: 'Because a player can hold multiple keys simultaneously, keys is a list of currently held key strings.',
+        hint2: 'Use Python’s membership operator (in) to check if a string is inside a list.',
+        explanation: "In onKeyHold(keys), keys is a list of all keys currently pressed down. Checking 'left' in keys works reliably even when multiple keys are held at the same time."
+      },
+
+      // =======================================================================
+      // TOPIC 4: Conditionals & Compound Logic (6 Questions: Q17 - Q22)
+      // =======================================================================
+      {
+        id: 17,
+        topic: 'Topic 4: Conditionals & Compound Logic',
+        prompt: 'Which compound condition is true when x = 40 and y = 90?',
+        code: "x = 40\ny = 90",
+        options: [
+          'not (y == 90)',
+          '(x < 50) and (y > 80)',
+          '(x > 40) or (y < 90)',
+          '(x == 40) and (y < 80)'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Evaluate each comparison inside parentheses to True or False first, then apply and, or, and not.',
+        hint2: '40 < 50 is True, and 90 > 80 is also True.',
+        explanation: 'When x = 40 and y = 90, (x < 50) is True and (y > 80) is True. True and True evaluates to True.'
+      },
+      {
+        id: 18,
+        topic: 'Topic 4: Conditionals & Compound Logic',
+        prompt: 'Which condition is true for every value of z from 5 through 10, inclusive, and false for all other values?',
+        code: "# Valid range: 5 <= z <= 10",
+        options: [
+          '(z >= 5) and (z <= 10)',
+          '(z >= 5) or (z <= 10)',
+          '(z <= 5) and (z >= 10)',
+          '(z > 5) and (z < 10)'
+        ],
+        correctIndex: 0, // A
+        hint1: '"Inclusive" means the boundary numbers 5 and 10 themselves must make the condition True.',
+        hint2: 'Both conditions must hold at the same time (and), using >= and <= to include endpoints.',
+        explanation: 'To be between 5 and 10 inclusive, z must be at least 5 AND at most 10 at the same time: (z >= 5) and (z <= 10).'
+      },
+      {
+        id: 19,
+        topic: 'Topic 4: Conditionals & Compound Logic',
+        prompt: 'What is printed when x is 12?',
+        code: "if (x >= 10):\n    print('large')\nelif (x >= 5):\n    print('medium')\nelse:\n    print('small')",
+        options: [
+          'large followed by medium',
+          'small',
+          'medium',
+          'large'
+        ],
+        correctIndex: 3, // D
+        hint1: 'How does an if / elif / else chain behave once it finds the first True condition?',
+        hint2: '12 >= 10 is True, so Python executes that branch and skips all remaining elif/else branches.',
+        explanation: "In an if / elif / else chain, Python executes ONLY the first branch whose condition is True. Even though 12 >= 5 is also true, the elif branch is skipped once 'large' prints."
+      },
+      {
+        id: 20,
+        topic: 'Topic 4: Conditionals & Compound Logic',
+        prompt: 'What is the final value of app.background after paint(10) is called?',
+        code: "def paint(n):\n    if (n >= 10):\n        app.background = 'red'\n    if (n < 10):\n        app.background = 'blue'\n    else:\n        app.background = 'gray'",
+        options: [
+          'The background does not change.',
+          'red',
+          'gray',
+          'blue'
+        ],
+        correctIndex: 2, // C
+        hint1: 'Look closely! The second block starts with if (n < 10), NOT elif (n < 10).',
+        hint2: "First, n >= 10 sets background to 'red'. Then Python ALSO checks n < 10 (False) and runs its else branch!",
+        explanation: "First, 10 >= 10 is True, setting app.background = 'red'. However, Python then evaluates the separate if/else below it: 10 < 10 is False, so the else branch overwrites app.background to 'gray'."
+      },
+      {
+        id: 21,
+        topic: 'Topic 4: Conditionals & Compound Logic',
+        prompt: 'How many circles are drawn when the mouse is moved to (180, 120) once?',
+        code: "def onMouseMove(x, y):\n    if (x > 100):\n        Circle(x, y, 30)\n    if (y < 150):\n        Circle(x, y, 20)\n    Circle(x, y, 10)",
+        options: [
+          '2',
+          '3',
+          '1',
+          '0'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Notice that the second condition uses if (not elif), and the third Circle is not inside any if block.',
+        hint2: 'Check x > 100 (180 > 100 is True), check y < 150 (120 < 150 is True), plus the unconditional Circle at the bottom.',
+        explanation: 'Because these are two independent if statements followed by an unconditional statement, Python runs all three: (180 > 100) draws Circle #1, (120 < 150) draws Circle #2, and the final line draws Circle #3.'
+      },
+      {
+        id: 22,
+        topic: 'Topic 4: Conditionals & Compound Logic',
+        prompt: 'How many times is drawDot() called when a = 3 and b = 7?',
+        code: "if (a < 5):\n    if (b == 7):\n        drawDot()\n    if (b > 2):\n        drawDot()\nelse:\n    drawDot()\nif (a == b):\n    drawDot()",
+        options: [
+          '2',
+          '1',
+          '0',
+          '3'
+        ],
+        correctIndex: 0, // A
+        hint1: 'First check the outer if (a < 5): since 3 < 5 is True, we enter that block and skip its else.',
+        hint2: 'Inside the outer if, both b == 7 and b > 2 are True (2 calls). Then check the final independent if (a == b) at the bottom!',
+        explanation: 'Since a (3) < 5 is True, Python enters the outer if: b == 7 calls drawDot() (#1), and b > 2 calls drawDot() (#2). The outer else is skipped. Finally, a == b (3 == 7) is False, so total calls = 2.'
+      },
+
+      // =======================================================================
+      // TOPIC 5: Groups, Properties & Hit-Testing (6 Questions: Q23 - Q28)
+      // =======================================================================
+      {
+        id: 23,
+        topic: 'Topic 5: Groups, Properties & Hit-Testing',
+        prompt: 'What is the main purpose of a Group in CMU CS Academy?',
+        code: "ship = Group(\n    Rect(185, 180, 30, 70, fill='silver'),\n    Polygon(185, 180, 215, 180, 200, 145, fill='red')\n)",
+        options: [
+          'To make all shapes invisible.',
+          'To prevent shapes from having custom properties.',
+          'To automatically move every shape on the canvas.',
+          'To treat several shapes as a single object.'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Think about how you move a multi-shape character or spaceship all together.',
+        hint2: 'A Group bundles multiple shapes into one object so moving or rotating the Group moves every shape inside it.',
+        explanation: 'A Group lets you combine multiple shapes into a single object so you can move, rotate, hide, or hit-test all of them together.'
+      },
+      {
+        id: 24,
+        topic: 'Topic 5: Groups, Properties & Hit-Testing',
+        prompt: 'Which shapes remain in g after one key press followed by one key release?',
+        code: "r = Rect(40, 40, 50, 50)\nc = Circle(150, 150, 20)\ns = Star(250, 250, 20, 5)\ng = Group(r, c, s)\n\ndef onKeyPress(key):\n    g.remove(c)\n\ndef onKeyRelease(key):\n    g.remove(r)\n    g.add(c)",
+        options: [
+          's only',
+          'r and s',
+          'c and s',
+          'r and c'
+        ],
+        correctIndex: 2, // C
+        hint1: 'Trace g step-by-step: start with (r, c, s), remove c on key press, then remove r and re-add c on key release.',
+        hint2: 'After key press: [r, s]. After key release: remove r -> [s], then add c -> [c, s].',
+        explanation: 'Initially g contains [r, c, s]. onKeyPress removes c leaving [r, s]. onKeyRelease removes r leaving [s], and then adds c back leaving c and s in g.'
+      },
+      {
+        id: 25,
+        topic: 'Topic 5: Groups, Properties & Hit-Testing',
+        prompt: 'Which statement about the custom property dx is correct?',
+        code: "c = Circle(100, 200, 15)\nc.dx = 6",
+        options: [
+          'It automatically moves a shape to the right every step.',
+          'It has no effect on movement unless code uses it to change a position.',
+          'It is a required built-in property of all circles.',
+          'It can only be assigned to the app object.'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Does CMU CS Academy attach any automatic movement behavior to a property named dx?',
+        hint2: 'dx is simply a programmer-created custom property; movement only happens if your own code adds dx to centerX.',
+        explanation: 'dx is a custom property defined by the programmer. Setting c.dx = 6 stores the value 6 on c, but does not move c unless code (such as in onStep) updates c.centerX += c.dx.'
+      },
+      {
+        id: 26,
+        topic: 'Topic 5: Groups, Properties & Hit-Testing',
+        prompt: 'Which name is suitable for a new custom property of a circle without overwriting a built-in property?',
+        code: "player = Circle(200, 200, 25, fill='dodgerBlue')",
+        options: [
+          'score',
+          'centerX',
+          'radius',
+          'fill'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Built-in shape properties control position, size, and appearance.',
+        hint2: 'centerX, radius, and fill are all built-in Circle properties; choose the custom property name.',
+        explanation: 'score is not a built-in property, so player.score = 0 safely creates a new custom property. Assigning to centerX, radius, or fill would overwrite built-in properties.'
+      },
+      {
+        id: 27,
+        topic: 'Topic 5: Groups, Properties & Hit-Testing',
+        prompt: 'What is printed when the mouse is pressed?',
+        code: "r = Rect(50, 50, 300, 300)\nc = Circle(200, 200, 25)\n\ndef onMousePress(x, y):\n    if (c.containsShape(r)):\n        print('circle')\n    elif (r.containsShape(c)):\n        print('rectangle')\n    else:\n        print('neither')",
+        options: [
+          'circle followed by rectangle',
+          'circle',
+          'neither',
+          'rectangle'
+        ],
+        correctIndex: 3, // D
+        hint1: 'a.containsShape(b) checks if shape a completely encloses all of shape b.',
+        hint2: 'r spans (50..350, 50..350), while c is a small circle of radius 25 at (200, 200) completely inside r.',
+        explanation: 'c is small (radius 25) and cannot contain the 300×300 rectangle r, so c.containsShape(r) is False. However, r completely surrounds c, so r.containsShape(c) is True and prints rectangle.'
+      },
+      {
+        id: 28,
+        topic: 'Topic 5: Groups, Properties & Hit-Testing',
+        prompt: 'What happens if the following code runs for exactly 25 steps?',
+        code: "g = Group(Circle(200, 200, 30))\n\ndef onStep():\n    g.opacity -= 5",
+        options: [
+          'Opacity becomes -25 with no error.',
+          'Opacity becomes 25.',
+          'An error occurs when opacity would become negative.',
+          'Opacity stays at 100 because g is a Group.'
+        ],
+        correctIndex: 2, // C
+        hint1: 'In CMU CS Academy, opacity must always remain between 0 and 100 inclusive.',
+        hint2: 'Starting at 100 and subtracting 5 per step reaches 0 on Step 20. On Step 21, subtracting 5 attempts to set opacity to -5.',
+        explanation: 'In CMU CS Academy, opacity must remain between 0 and 100. On Step 20, g.opacity reaches 0; on Step 21, subtracting 5 tries to set opacity to -5, which causes an out-of-range error.'
+      },
+
+      // =======================================================================
+      // TOPIC 6: Animation with onStep (6 Questions: Q29 - Q34)
+      // =======================================================================
+      {
+        id: 29,
+        topic: 'Topic 6: Animation with onStep',
+        prompt: 'What is the value of c.centerX after exactly 8 calls to onStep?',
+        code: "c = Circle(100, 200, 20)\nc.dx = 10\n\ndef onStep():\n    c.centerX += c.dx\n    if (c.centerX >= 150):\n        c.dx = -10",
+        options: [
+          '180',
+          '120',
+          '150',
+          '130'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Trace step-by-step! Notice on which step c.centerX reaches 150 and flips c.dx to -10.',
+        hint2: 'Steps 1–5 move centerX: 110, 120, 130, 140, 150 (flips dx to -10 on Step 5). Now trace Steps 6, 7, and 8!',
+        explanation: 'Steps 1–5 move centerX to 110, 120, 130, 140, and 150. On Step 5, since 150 >= 150, c.dx becomes -10. Steps 6, 7, and 8 then move centerX to 140, 130, and 120.'
+      },
+      {
+        id: 30,
+        topic: 'Topic 6: Animation with onStep',
+        prompt: 'How many circles are in g after exactly 12 calls to onStep?',
+        code: "g = Group()\napp.count = 0\n\ndef onStep():\n    g.add(Circle(200, 200, 10))\n    app.count += 1\n    if (app.count == 5):\n        g.clear()\n        app.count = 0",
+        options: [
+          '2',
+          '12',
+          '7',
+          '5'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Every 5th call to onStep clears the group and resets app.count back to 0.',
+        hint2: 'g.clear() runs on Step 5 and Step 10. How many circles are added on Steps 11 and 12?',
+        explanation: 'g clears on Step 5 (5 circles removed) and again on Step 10 (5 more removed). Steps 11 and 12 each add 1 circle, leaving 2 circles in g.'
+      },
+      {
+        id: 31,
+        topic: 'Topic 6: Animation with onStep',
+        prompt: 'What is the value of ball.centerY after exactly 6 calls to onStep?',
+        code: "ball = Circle(200, 260, 15)\nball.dy = -15\n\ndef onStep():\n    ball.centerY += ball.dy\n    if (ball.centerY <= 200):\n        ball.dy = 15",
+        options: [
+          '170',
+          '200',
+          '245',
+          '230'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Start at centerY = 260 and subtract 15 each step until centerY <= 200.',
+        hint2: 'Step 1: 245, Step 2: 230, Step 3: 215, Step 4: 200 (flips dy to +15). Now add 15 for Steps 5 and 6!',
+        explanation: 'Steps 1–4 move centerY to 245, 230, 215, and 200. On Step 4, since 200 <= 200, ball.dy flips to +15. Step 5 moves it to 215, and Step 6 moves it to 230.'
+      },
+      {
+        id: 32,
+        topic: 'Topic 6: Animation with onStep',
+        prompt: 'What is the radius of ring after exactly 5 calls to onStep?',
+        code: "ring = Circle(200, 200, 12)\nring.grow = 4\n\ndef onStep():\n    ring.radius += ring.grow\n    if (ring.radius >= 24):\n        ring.grow = -2",
+        options: [
+          '32',
+          '24',
+          '20',
+          '26'
+        ],
+        correctIndex: 2, // C
+        hint1: 'Track ring.radius step-by-step from 12, watching when it reaches or passes 24.',
+        hint2: 'Step 1: 16, Step 2: 20, Step 3: 24 (flips ring.grow to -2). Now subtract 2 on Step 4 and Step 5!',
+        explanation: 'Step 1: 12 + 4 = 16. Step 2: 16 + 4 = 20. Step 3: 20 + 4 = 24 (since 24 >= 24, ring.grow becomes -2). Step 4: 24 - 2 = 22. Step 5: 22 - 2 = 20.'
+      },
+      {
+        id: 33,
+        topic: 'Topic 6: Animation with onStep',
+        prompt: 'How many stars remain in wave after exactly 10 calls to onStep?',
+        code: "wave = Group()\napp.ticks = 0\n\ndef onStep():\n    wave.add(Star(200, 200, 15, 5))\n    app.ticks += 1\n    if (app.ticks == 4):\n        wave.clear()\n        app.ticks = 0",
+        options: [
+          '4',
+          '2',
+          '6',
+          '10'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Every 4th call to onStep empties wave and resets app.ticks to 0.',
+        hint2: 'wave.clear() runs on Step 4 and Step 8. Count the stars added on Steps 9 and 10.',
+        explanation: 'wave is cleared on Step 4 and again on Step 8. Steps 9 and 10 add 1 star each without triggering a reset, leaving 2 stars in wave.'
+      },
+      {
+        id: 34,
+        topic: 'Topic 6: Animation with onStep',
+        prompt: 'What is the value of box.left after exactly 7 calls to onStep?',
+        code: "box = Rect(50, 150, 30, 30)\nbox.speed = 20\n\ndef onStep():\n    box.left += box.speed\n    if (box.left >= 130):\n        box.speed = -15",
+        options: [
+          '85',
+          '190',
+          '130',
+          '100'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Find which step makes box.left reach 130 and changes box.speed to -15.',
+        hint2: 'Step 1: 70, Step 2: 90, Step 3: 110, Step 4: 130 (flips speed to -15). Now subtract 15 for Steps 5, 6, and 7!',
+        explanation: 'Steps 1–4 move box.left to 70, 90, 110, and 130. On Step 4, since 130 >= 130, box.speed becomes -15. Steps 5, 6, and 7 move box.left to 115, 100, and 85.'
+      },
+
+      // =======================================================================
+      // TOPIC 7: Binary Numbers (4 Standalone Questions: Q35 - Q38)
+      // =======================================================================
+      {
+        id: 35,
+        topic: 'Topic 7: Binary Numbers',
+        prompt: 'What is the decimal (base 10) value of the binary number 101101?',
+        code: "# 6-bit binary place values (left to right): 32  16  8  4  2  1",
+        options: [
+          '43',
+          '37',
+          '53',
+          '45'
+        ],
+        correctIndex: 3, // D
+        hint1: 'Align the digits 1 0 1 1 0 1 under the powers of 2: 32, 16, 8, 4, 2, 1.',
+        hint2: 'Add the place values that have a 1 bit: 32 + 8 + 4 + 1.',
+        explanation: 'In base 2, 101101 = (1 × 32) + (0 × 16) + (1 × 8) + (1 × 4) + (0 × 2) + (1 × 1) = 32 + 8 + 4 + 1 = 45.'
+      },
+      {
+        id: 36,
+        topic: 'Topic 7: Binary Numbers',
+        prompt: 'Which binary (base 2) number is equal to the decimal number 58?',
+        code: "# 6-bit binary place values (left to right): 32  16  8  4  2  1",
+        options: [
+          '101110',
+          '110110',
+          '111010',
+          '111100'
+        ],
+        correctIndex: 2, // C
+        hint1: 'Subtract the largest powers of 2 (32, 16, 8, 4, 2, 1) that fit into 58.',
+        hint2: '58 - 32 = 26; 26 - 16 = 10; 10 - 8 = 2; 2 - 2 = 0. Put 1s in the 32, 16, 8, and 2 columns!',
+        explanation: '58 = 32 + 16 + 8 + 2 = (1 × 32) + (1 × 16) + (1 × 8) + (0 × 4) + (1 × 2) + (0 × 1), which is 111010 in binary.'
+      },
+      {
+        id: 37,
+        topic: 'Topic 7: Binary Numbers',
+        prompt: 'What is the decimal (base 10) value of the binary number 110101?',
+        code: "# 6-bit binary place values (left to right): 32  16  8  4  2  1",
+        options: [
+          '45',
+          '53',
+          '51',
+          '57'
+        ],
+        correctIndex: 1, // B
+        hint1: 'Align the digits 1 1 0 1 0 1 under the powers of 2: 32, 16, 8, 4, 2, 1.',
+        hint2: 'Add the place values where there is a 1 bit: 32 + 16 + 4 + 1.',
+        explanation: 'In base 2, 110101 = (1 × 32) + (1 × 16) + (0 × 8) + (1 × 4) + (0 × 2) + (1 × 1) = 32 + 16 + 4 + 1 = 53.'
+      },
+      {
+        id: 38,
+        topic: 'Topic 7: Binary Numbers',
+        prompt: 'Which binary (base 2) number is equal to the decimal number 43?',
+        code: "# 6-bit binary place values (left to right): 32  16  8  4  2  1",
+        options: [
+          '101011',
+          '101101',
+          '110011',
+          '100111'
+        ],
+        correctIndex: 0, // A
+        hint1: 'Find which powers of 2 (32, 16, 8, 4, 2, 1) add up to 43.',
+        hint2: '43 - 32 = 11; 11 - 8 = 3; 3 - 2 = 1; 1 - 1 = 0. Put 1s in the 32, 8, 2, and 1 columns!',
+        explanation: '43 = 32 + 8 + 2 + 1 = (1 × 32) + (0 × 16) + (1 × 8) + (0 × 4) + (1 × 2) + (1 × 1), which is 101011 in binary.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. MULTI-LAYER PERSISTENCE, RESUME TOKEN & SANDBOX GUARD
+    // =========================================================================
+    const STORAGE_KEY = 'cs1_fall_exam_review_v5';
+    const WINDOW_NAME_PREFIX = 'CS1_REVIEW_V5::';
+    const RESUME_PREFIX = 'CS1R-';
+
+    let hasPersistentStorage = false;
+
+    let state = {
+      studentName: '',
+      studentPeriod: '',
+      studentDate: getTodayISO(),
+      mode: 'study',             // 'study' | 'test'
+      selectedTopic: 'ALL',
+      currentQuestionId: 1,
+      testSubmitted: false,
+      answers: {},               // { [qId]: optionIndex }
+      checked: {},               // { [qId]: boolean }
+      solved: {},                // { [qId]: boolean } — locked once true
+      attempts: {},              // { [qId]: number } — total graded attempts
+      lastGradedChoice: {},      // { [qId]: optionIndex } — prevents duplicate counts
+      hintLevel: {}              // { [qId]: 0 | 1 | 2 }
+    };
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function detectPersistentStorage() {
+      try {
+        if (window.origin === 'null') return false;
+        const probeKey = '__cs1_storage_probe__';
+        localStorage.setItem(probeKey, '1');
+        const val = localStorage.getItem(probeKey);
+        localStorage.removeItem(probeKey);
+        return val === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // URL-safe Base64 UTF-8 encoder/decoder for compact CS1R- Resume Codes
+    function encodeResumeToken(stateObj) {
+      const compact = {
+        v: 5,
+        n: stateObj.studentName || '',
+        p: stateObj.studentPeriod || '',
+        d: stateObj.studentDate || getTodayISO(),
+        m: stateObj.mode || 'study',
+        t: stateObj.selectedTopic || 'ALL',
+        q: stateObj.currentQuestionId || 1,
+        a: stateObj.answers || {},
+        c: stateObj.checked || {},
+        s: stateObj.solved || {},
+        r: stateObj.attempts || {},
+        l: stateObj.lastGradedChoice || {},
+        h: stateObj.hintLevel || {}
+      };
+      const json = JSON.stringify(compact);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return RESUME_PREFIX + b64;
+    }
+
+    function decodeResumeToken(rawToken) {
+      if (!rawToken || typeof rawToken !== 'string') return null;
+      let cleaned = rawToken.trim();
+      const hashIdx = cleaned.indexOf('#state=');
+      if (hashIdx !== -1) {
+        cleaned = cleaned.slice(hashIdx + 7).trim();
+      }
+      if (cleaned.startsWith(RESUME_PREFIX)) {
+        cleaned = cleaned.slice(RESUME_PREFIX.length);
+      }
+      if (!cleaned) return null;
+
+      let b64 = cleaned.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4 !== 0) {
+        b64 += '=';
+      }
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      const json = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(json);
+      if (!parsed || typeof parsed !== 'object') return null;
+
+      // Support both compact v5 keys and full state keys
+      if (parsed.v === 5 || parsed.a !== undefined || parsed.s !== undefined) {
+        return {
+          studentName: typeof parsed.n === 'string' ? parsed.n : '',
+          studentPeriod: typeof parsed.p === 'string' ? parsed.p : '',
+          studentDate: typeof parsed.d === 'string' ? parsed.d : getTodayISO(),
+          mode: parsed.m === 'test' ? 'test' : 'study',
+          selectedTopic: typeof parsed.t === 'string' ? parsed.t : 'ALL',
+          currentQuestionId: Number(parsed.q) || 1,
+          answers: parsed.a && typeof parsed.a === 'object' ? parsed.a : {},
+          checked: parsed.c && typeof parsed.c === 'object' ? parsed.c : {},
+          solved: parsed.s && typeof parsed.s === 'object' ? parsed.s : {},
+          attempts: parsed.r && typeof parsed.r === 'object' ? parsed.r : {},
+          lastGradedChoice: parsed.l && typeof parsed.l === 'object' ? parsed.l : {},
+          hintLevel: parsed.h && typeof parsed.h === 'object' ? parsed.h : {}
+        };
+      }
+      if (parsed.answers || parsed.solved || parsed.attempts) {
+        return parsed;
+      }
+      return null;
+    }
+
+    function mergeLoadedState(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      state = {
+        ...state,
+        ...parsed,
+        studentDate: parsed.studentDate || getTodayISO(),
+        answers: parsed.answers || {},
+        checked: parsed.checked || {},
+        solved: parsed.solved || {},
+        attempts: parsed.attempts || {},
+        lastGradedChoice: parsed.lastGradedChoice || {},
+        hintLevel: parsed.hintLevel || {}
+      };
+    }
+
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('No IndexedDB'));
+          return;
+        }
+        const req = indexedDB.open('CS1ReviewDB', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('stateStore')) {
+            db.createObjectStore('stateStore');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIndexedDB(serialized) {
+      try {
+        const db = await openIndexedDB();
+        const tx = db.transaction('stateStore', 'readwrite');
+        tx.objectStore('stateStore').put(serialized, STORAGE_KEY);
+      } catch (e) {
+        // Ignore if IndexedDB blocked in null-origin sandbox
+      }
+    }
+
+    async function loadFromIndexedDB() {
+      try {
+        const db = await openIndexedDB();
+        return await new Promise(resolve => {
+          const tx = db.transaction('stateStore', 'readonly');
+          const req = tx.objectStore('stateStore').get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadStateSync() {
+      // 1. Check URL hash (#state=CS1R-...)
+      try {
+        if (window.location.hash && window.location.hash.includes('state=')) {
+          const match = window.location.hash.match(/state=([^&]+)/);
+          if (match && match[1]) {
+            const decoded = decodeResumeToken(decodeURIComponent(match[1]));
+            if (decoded) {
+              mergeLoadedState(decoded);
+              return true;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // 2. Check localStorage
+      try {
+        const rawLocal = localStorage.getItem(STORAGE_KEY);
+        if (rawLocal) {
+          mergeLoadedState(JSON.parse(rawLocal));
+          return true;
+        }
+      } catch (e) {}
+
+      // 3. Check sessionStorage
+      try {
+        const rawSession = sessionStorage.getItem(STORAGE_KEY);
+        if (rawSession) {
+          mergeLoadedState(JSON.parse(rawSession));
+          return true;
+        }
+      } catch (e) {}
+
+      // 4. Check window.name
+      try {
+        if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+          const rawWin = window.name.slice(WINDOW_NAME_PREFIX.length);
+          mergeLoadedState(JSON.parse(rawWin));
+          return true;
+        }
+      } catch (e) {}
+
+      return false;
+    }
+
+    function saveState() {
+      const serialized = JSON.stringify(state);
+      const token = encodeResumeToken(state);
+
+      // Update modal & inline resume code boxes if open
+      const modalCodeBox = document.getElementById('current-resume-code-box');
+      if (modalCodeBox) modalCodeBox.value = token;
+      const inlineCodeInput = document.getElementById('inline-code-input');
+      if (inlineCodeInput) inlineCodeInput.value = token;
+
+      // Layer A: Write across all browser storage mechanisms when allowed
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (e) {}
+
+      try {
+        sessionStorage.setItem(STORAGE_KEY, serialized);
+      } catch (e) {}
+
+      try {
+        window.name = WINDOW_NAME_PREFIX + serialized;
+      } catch (e) {}
+
+      try {
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', '#state=' + encodeURIComponent(token));
+        }
+      } catch (e) {}
+
+      if (hasPersistentStorage) {
+        saveToIndexedDB(serialized);
+      }
+    }
+
+    function updateStorageEnvironmentBanner() {
+      const pill = document.getElementById('storage-status-pill');
+      const dot = document.getElementById('storage-status-dot');
+      const text = document.getElementById('storage-status-text');
+      const warningBanner = document.getElementById('sandbox-warning-banner');
+
+      if (hasPersistentStorage) {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/20 border-emerald-400/30 text-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = 'Auto-Save Active';
+        warningBanner.classList.add('hidden');
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-amber-500/25 border-amber-400/50 text-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Google Sites Sandbox Mode — Copy Resume Code Before Refreshing';
+        warningBanner.classList.remove('hidden');
+      }
+    }
+
+    // Layer C: Accidental Refresh Guard when inside Google Sites null-origin sandbox
+    window.addEventListener('beforeunload', (event) => {
+      const { totalAttempts } = computeMetrics();
+      const hasAnySelection = Object.keys(state.answers).length > 0;
+      if (!hasPersistentStorage && (totalAttempts > 0 || hasAnySelection)) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+
+    // =========================================================================
+    // 3. UI HELPERS, CLIPBOARD RESUME CODE & INLINE OVAL DIAGRAM
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-500'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 ${styles[type] || styles.info}`;
+      const span = document.createElement('span');
+      span.textContent = message;
+      toast.appendChild(span);
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function copyResumeCodeToClipboard() {
+      const token = encodeResumeToken(state);
+      const inlineBox = document.getElementById('inline-code-fallback');
+      const inlineInput = document.getElementById('inline-code-input');
+      inlineInput.value = token;
+      inlineBox.classList.remove('hidden');
+
+      let copied = false;
+      try {
+        inlineInput.focus();
+        inlineInput.select();
+        inlineInput.setSelectionRange(0, token.length);
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+
+      if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(token).catch(() => {});
+      }
+
+      showToast(
+        copied
+          ? 'Resume Code copied to clipboard! Paste it into "Resume Progress" anytime.'
+          : 'Resume Code ready in the box above — press Ctrl+C / Cmd+C to copy.',
+        'success'
+      );
+    }
+
+    function openResumeModal() {
+      const modal = document.getElementById('resume-modal');
+      const codeBox = document.getElementById('current-resume-code-box');
+      codeBox.value = encodeResumeToken(state);
+      modal.classList.remove('hidden');
+    }
+
+    function closeResumeModal() {
+      document.getElementById('resume-modal').classList.add('hidden');
+    }
+
+    function syncFormFieldsFromState() {
+      document.getElementById('student-name').value = state.studentName || '';
+      document.getElementById('student-period').value = state.studentPeriod || '';
+      document.getElementById('student-date').value = state.studentDate || getTodayISO();
+      document.getElementById('topic-select').value = state.selectedTopic || 'ALL';
+    }
+
+    function createOvalGeometrySVG() {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 360 215');
+      svg.setAttribute('class', 'w-full max-w-sm mx-auto bg-white rounded-xl border border-slate-200 p-2');
+
+      svg.innerHTML = `
+        <line x1="180" y1="18" x2="180" y2="198" stroke="#e2e8f0" stroke-dasharray="4 4" />
+        <line x1="30" y1="108" x2="330" y2="108" stroke="#e2e8f0" stroke-dasharray="4 4" />
+        <ellipse cx="180" cy="108" rx="115" ry="68" fill="#eef2ff" stroke="#1e293b" stroke-width="2.5" />
+        <line x1="180" y1="40" x2="180" y2="108" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3" />
+        <line x1="180" y1="108" x2="295" y2="108" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3" />
+        <line x1="180" y1="40" x2="295" y2="108" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5 3" />
+        <circle cx="180" cy="108" r="4" fill="#0f172a" />
+        <text x="112" y="124" font-size="11.5" font-family="monospace" fill="#0f172a" font-weight="700">(220, 160)</text>
+        <circle cx="180" cy="40" r="4.5" fill="#10b981" />
+        <text x="188" y="36" font-size="11" font-family="sans-serif" fill="#047857" font-weight="600">Top-most point</text>
+        <circle cx="295" cy="108" r="4.5" fill="#10b981" />
+        <text x="242" y="126" font-size="11" font-family="sans-serif" fill="#047857" font-weight="600">Right-most point</text>
+        <text x="186" y="78" font-size="10.5" font-family="sans-serif" fill="#4f46e5" font-weight="600">height = 80</text>
+        <text x="208" y="102" font-size="10.5" font-family="sans-serif" fill="#4f46e5" font-weight="600">width = 140</text>
+      `;
+      return svg;
+    }
+
+    // =========================================================================
+    // 4. ATTEMPT METRICS, NAVIGATOR & QUESTION RENDERING
+    // =========================================================================
+    function computeMetrics() {
+      const total = QUESTIONS.length;
+      let solvedCount = 0;
+      let firstTryCount = 0;
+      let totalAttempts = 0;
+      let hintsUsedCount = 0;
+
+      QUESTIONS.forEach(q => {
+        const isSolved = Boolean(state.solved[q.id]);
+        const att = state.attempts[q.id] || 0;
+        totalAttempts += att;
+
+        if (isSolved) {
+          solvedCount++;
+          if (att === 1) {
+            firstTryCount++;
+          }
+        }
+
+        if ((state.hintLevel[q.id] || 0) > 0) {
+          hintsUsedCount++;
+        }
+      });
+
+      const pct = Math.round((solvedCount / total) * 100);
+      return { total, solvedCount, firstTryCount, totalAttempts, hintsUsedCount, pct };
+    }
+
+    function updateDashboard() {
+      const { total, solvedCount, firstTryCount, totalAttempts, hintsUsedCount, pct } = computeMetrics();
+      document.getElementById('stat-solved').textContent = `${solvedCount} / ${total} (${pct}%)`;
+      document.getElementById('stat-first-try').textContent = `${firstTryCount}`;
+      document.getElementById('stat-attempts').textContent = `${totalAttempts}`;
+      document.getElementById('stat-hints').textContent = `${hintsUsedCount}`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      // Mode buttons
+      const studyBtn = document.getElementById('mode-study-btn');
+      const testBtn = document.getElementById('mode-test-btn');
+      const banner = document.getElementById('test-mode-banner');
+      const bottomGradeBtn = document.getElementById('bottom-grade-test-btn');
+
+      if (state.mode === 'study') {
+        studyBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-xs';
+        testBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        banner.classList.add('hidden');
+        bottomGradeBtn.classList.add('hidden');
+      } else {
+        testBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-indigo-700 shadow-xs';
+        studyBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        banner.classList.remove('hidden');
+        bottomGradeBtn.classList.remove('hidden');
+      }
+
+      // Topic Quick Filter Pills
+      const pillsContainer = document.getElementById('topic-pills');
+      pillsContainer.innerHTML = '';
+      const allTopics = ['ALL', ...TOPICS];
+      allTopics.forEach(t => {
+        const active = state.selectedTopic === t;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = t === 'ALL' ? `All Topics (${QUESTIONS.length})` : t;
+        btn.className = `px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+        }`;
+        btn.addEventListener('click', () => {
+          state.selectedTopic = t;
+          document.getElementById('topic-select').value = t;
+          saveState();
+          renderQuestions();
+          updateDashboard();
+        });
+        pillsContainer.appendChild(btn);
+      });
+
+      // Question Navigator Grid (1–38 with Attempt Badges)
+      const navContainer = document.getElementById('question-navigator');
+      navContainer.innerHTML = '';
+      QUESTIONS.forEach(q => {
+        const hasAns = state.answers[q.id] !== undefined;
+        const isSolved = Boolean(state.solved[q.id]);
+        const att = state.attempts[q.id] || 0;
+        const isCheckedWrong = !isSolved && att > 0;
+
+        let navClass = 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+        if (isSolved) {
+          navClass = 'bg-emerald-500 text-white border-emerald-600 font-bold';
+        } else if (isCheckedWrong) {
+          navClass = 'bg-rose-500 text-white border-rose-600 font-bold';
+        } else if (hasAns) {
+          navClass = 'bg-indigo-100 text-indigo-800 border-indigo-400 font-bold';
+        }
+
+        const navBtn = document.createElement('button');
+        navBtn.type = 'button';
+        navBtn.title = `Jump to Question ${q.id} (${q.topic}) — ${att} attempt(s)`;
+        navBtn.className = `relative h-8 rounded-md border text-xs font-semibold flex items-center justify-center transition cursor-pointer ${navClass}`;
+
+        const numSpan = document.createElement('span');
+        numSpan.textContent = String(q.id);
+        navBtn.appendChild(numSpan);
+
+        if (att > 1) {
+          const badge = document.createElement('span');
+          badge.textContent = `${att}x`;
+          badge.className = 'absolute -top-1.5 -right-1 px-1 rounded-full bg-slate-900 text-white text-[9px] leading-tight font-bold shadow-xs';
+          navBtn.appendChild(badge);
+        }
+
+        navBtn.addEventListener('click', () => {
+          state.currentQuestionId = q.id;
+          if (state.selectedTopic !== 'ALL' && state.selectedTopic !== q.topic) {
+            state.selectedTopic = 'ALL';
+            document.getElementById('topic-select').value = 'ALL';
+          }
+          saveState();
+          renderQuestions();
+          updateDashboard();
+          const targetEl = document.getElementById(`question-card-${q.id}`);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+        navContainer.appendChild(navBtn);
+      });
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questions-container');
+      container.innerHTML = '';
+
+      const filtered = state.selectedTopic === 'ALL'
+        ? QUESTIONS
+        : QUESTIONS.filter(q => q.topic === state.selectedTopic);
+
+      const letters = ['A', 'B', 'C', 'D'];
+
+      filtered.forEach(q => {
+        const selectedIdx = state.answers[q.id];
+        const hasSelected = selectedIdx !== undefined;
+        const hLevel = state.hintLevel[q.id] || 0;
+        const isSolved = Boolean(state.solved[q.id]);
+        const att = state.attempts[q.id] || 0;
+        const isCurrentlyChecked = Boolean(state.checked[q.id] && hasSelected);
+        const isWrongFeedback = !isSolved && isCurrentlyChecked;
+
+        // Card container
+        const article = document.createElement('article');
+        article.id = `question-card-${q.id}`;
+        article.className = `question-card bg-white rounded-2xl shadow-xs border p-5 sm:p-6 transition ${
+          isSolved ? 'border-emerald-200/90' : 'border-slate-200/90'
+        }`;
+
+        // Header row
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex flex-wrap items-center justify-between gap-2 mb-3';
+
+        const leftBadges = document.createElement('div');
+        leftBadges.className = 'flex flex-wrap items-center gap-2';
+
+        const qNumBadge = document.createElement('span');
+        qNumBadge.className = 'px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold tracking-wide';
+        qNumBadge.textContent = `Q${q.id}`;
+        leftBadges.appendChild(qNumBadge);
+
+        const topicBadge = document.createElement('span');
+        topicBadge.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold';
+        topicBadge.textContent = q.topic;
+        leftBadges.appendChild(topicBadge);
+
+        if (att > 0) {
+          const attBadge = document.createElement('span');
+          attBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800';
+          attBadge.textContent = att === 1 ? '1 Attempt' : `${att} Attempts`;
+          leftBadges.appendChild(attBadge);
+        }
+
+        if (hLevel > 0) {
+          const hintBadge = document.createElement('span');
+          hintBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+          hintBadge.textContent = `Hint Used (${hLevel}/2)`;
+          leftBadges.appendChild(hintBadge);
+        }
+
+        headerRow.appendChild(leftBadges);
+
+        // Status badge
+        const statusWrap = document.createElement('div');
+        if (isSolved) {
+          const sBadge = document.createElement('span');
+          sBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+          sBadge.textContent = att === 1 ? 'Solved — 1st Try' : `Solved — ${att} Tries`;
+          statusWrap.appendChild(sBadge);
+        } else if (isWrongFeedback) {
+          const sBadge = document.createElement('span');
+          sBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+          sBadge.textContent = `Incorrect — Attempt #${att}`;
+          statusWrap.appendChild(sBadge);
+        } else if (hasSelected) {
+          const sBadge = document.createElement('span');
+          sBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700';
+          sBadge.textContent = `Selected: ${letters[selectedIdx]}`;
+          statusWrap.appendChild(sBadge);
+        }
+        headerRow.appendChild(statusWrap);
+        article.appendChild(headerRow);
+
+        // Prompt (Pure Plain Text via textContent)
+        const promptEl = document.createElement('h3');
+        promptEl.className = 'text-sm sm:text-base font-bold text-slate-900 leading-snug mb-3.5';
+        promptEl.textContent = q.prompt;
+        article.appendChild(promptEl);
+
+        // Python Code Block (Pure Plain Text via textContent)
+        if (q.code) {
+          const pre = document.createElement('pre');
+          pre.className = 'code-block rounded-xl p-3.5 sm:p-4 text-xs sm:text-[13px] leading-relaxed overflow-x-auto mb-4 border border-slate-700/80 shadow-inner';
+          pre.textContent = q.code;
+          article.appendChild(pre);
+        }
+
+        // Optional Inline SVG Diagram for Oval Geometry (Q5)
+        if (q.hasOvalSvg) {
+          const svgWrap = document.createElement('div');
+          svgWrap.className = 'mb-4';
+          svgWrap.appendChild(createOvalGeometrySVG());
+          article.appendChild(svgWrap);
+        }
+
+        // Options List
+        const optionsList = document.createElement('div');
+        optionsList.className = 'space-y-2.5';
+
+        q.options.forEach((optText, idx) => {
+          const isThisSelected = selectedIdx === idx;
+          const isThisCorrect = idx === q.correctIndex;
+
+          let cardStyle = 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-800';
+          let circleStyle = 'border-slate-300 text-slate-600 bg-slate-50';
+
+          if (isSolved) {
+            if (isThisCorrect) {
+              cardStyle = 'border-emerald-500 bg-emerald-50/90 ring-1 ring-emerald-500 text-emerald-950 cursor-default';
+              circleStyle = 'border-emerald-600 bg-emerald-600 text-white';
+            } else {
+              cardStyle = 'border-slate-200 bg-slate-50/70 text-slate-400 cursor-default';
+              circleStyle = 'border-slate-200 bg-slate-100 text-slate-400';
+            }
+          } else if (isWrongFeedback && isThisSelected) {
+            cardStyle = 'border-rose-500 bg-rose-50/90 ring-1 ring-rose-500 text-rose-950';
+            circleStyle = 'border-rose-600 bg-rose-600 text-white';
+          } else if (isThisSelected) {
+            cardStyle = 'border-indigo-600 bg-indigo-50/80 ring-1 ring-indigo-600 text-indigo-950';
+            circleStyle = 'border-indigo-600 bg-indigo-600 text-white';
+          }
+
+          const optBtn = document.createElement('button');
+          optBtn.type = 'button';
+          optBtn.disabled = isSolved;
+          optBtn.className = `w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
+            isSolved ? 'cursor-default' : 'cursor-pointer'
+          } ${cardStyle}`;
+
+          const badgeCircle = document.createElement('span');
+          badgeCircle.className = `w-7 h-7 rounded-lg border text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition ${circleStyle}`;
+          badgeCircle.textContent = letters[idx];
+
+          const optLabel = document.createElement('span');
+          optLabel.className = 'text-xs sm:text-sm font-medium leading-relaxed pt-0.5';
+          optLabel.textContent = optText;
+
+          optBtn.appendChild(badgeCircle);
+          optBtn.appendChild(optLabel);
+
+          optBtn.addEventListener('click', () => {
+            if (isSolved) return;
+            state.currentQuestionId = q.id;
+            state.answers[q.id] = idx;
+            // In Study Mode, evaluate immediately on click (ignoring duplicate clicks on the same choice)
+            if (state.mode === 'study') {
+              if (state.lastGradedChoice[q.id] !== idx) {
+                state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
+                state.lastGradedChoice[q.id] = idx;
+              }
+              state.checked[q.id] = true;
+              if (idx === q.correctIndex) {
+                state.solved[q.id] = true;
+              }
+            } else {
+              // In Practice Test Mode, clear previous checked banner when picking a new choice before re-grading
+              if (state.lastGradedChoice[q.id] !== idx) {
+                state.checked[q.id] = false;
+              }
+            }
+            saveState();
+            renderQuestions();
+            updateDashboard();
+          });
+
+          optionsList.appendChild(optBtn);
+        });
+
+        article.appendChild(optionsList);
+
+        // Action Buttons Row (Two-Tier Progressive Hints + Check Answer in Study Mode)
+        const actionRow = document.createElement('div');
+        actionRow.className = 'flex flex-wrap items-center justify-between gap-2.5 mt-4 pt-3.5 border-t border-slate-100';
+
+        const hintControls = document.createElement('div');
+        hintControls.className = 'flex flex-wrap items-center gap-2';
+
+        if (hLevel === 0) {
+          const h1Btn = document.createElement('button');
+          h1Btn.type = 'button';
+          h1Btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer';
+          h1Btn.textContent = 'Hint 1: Concept Nudge';
+          h1Btn.addEventListener('click', () => {
+            state.currentQuestionId = q.id;
+            state.hintLevel[q.id] = 1;
+            saveState();
+            renderQuestions();
+            updateDashboard();
+          });
+          hintControls.appendChild(h1Btn);
+        } else if (hLevel === 1) {
+          const h2Btn = document.createElement('button');
+          h2Btn.type = 'button';
+          h2Btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer';
+          h2Btn.textContent = 'Hint 2: Step-by-Step Clue';
+          h2Btn.addEventListener('click', () => {
+            state.currentQuestionId = q.id;
+            state.hintLevel[q.id] = 2;
+            saveState();
+            renderQuestions();
+            updateDashboard();
+          });
+          hintControls.appendChild(h2Btn);
+        } else {
+          const allHintsNote = document.createElement('span');
+          allHintsNote.className = 'text-xs font-medium text-slate-400 px-1';
+          allHintsNote.textContent = 'Both hints unlocked';
+          hintControls.appendChild(allHintsNote);
+        }
+
+        actionRow.appendChild(hintControls);
+
+        if (state.mode === 'study') {
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          const canCheck = hasSelected && !isSolved;
+          checkBtn.disabled = !canCheck;
+          checkBtn.className = `inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+            isSolved
+              ? 'bg-emerald-100 text-emerald-800 cursor-default'
+              : canCheck
+                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer'
+                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+          }`;
+          checkBtn.textContent = isSolved ? 'Solved' : 'Check Answer';
+          checkBtn.addEventListener('click', () => {
+            if (isSolved) return;
+            const choice = state.answers[q.id];
+            if (choice === undefined) {
+              showToast('Select an answer choice first.', 'warning');
+              return;
+            }
+            state.currentQuestionId = q.id;
+            if (state.lastGradedChoice[q.id] !== choice) {
+              state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
+              state.lastGradedChoice[q.id] = choice;
+            }
+            state.checked[q.id] = true;
+            if (choice === q.correctIndex) {
+              state.solved[q.id] = true;
+            }
+            saveState();
+            renderQuestions();
+            updateDashboard();
+          });
+          actionRow.appendChild(checkBtn);
+        }
+
+        article.appendChild(actionRow);
+
+        // Progressive Hints Box (Pure Plain Text via textContent)
+        if (hLevel >= 1) {
+          const hintBox = document.createElement('div');
+          hintBox.className = 'mt-4 p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-950 text-xs sm:text-sm';
+
+          const h1Title = document.createElement('div');
+          h1Title.className = 'font-bold text-amber-800 mb-1';
+          h1Title.textContent = 'Hint 1: Concept Nudge';
+
+          const h1Text = document.createElement('p');
+          h1Text.className = 'leading-relaxed';
+          h1Text.textContent = q.hint1;
+
+          hintBox.appendChild(h1Title);
+          hintBox.appendChild(h1Text);
+
+          if (hLevel >= 2) {
+            const h2Wrap = document.createElement('div');
+            h2Wrap.className = 'mt-2.5 pt-2.5 border-t border-amber-200/80';
+
+            const h2Title = document.createElement('div');
+            h2Title.className = 'font-bold text-amber-900 mb-1';
+            h2Title.textContent = 'Hint 2: Step-by-Step Clue';
+
+            const h2Text = document.createElement('p');
+            h2Text.className = 'leading-relaxed';
+            h2Text.textContent = q.hint2;
+
+            h2Wrap.appendChild(h2Title);
+            h2Wrap.appendChild(h2Text);
+            hintBox.appendChild(h2Wrap);
+          }
+
+          article.appendChild(hintBox);
+        }
+
+        // Active-Recall Feedback Box:
+        // ONLY reveal correct answer & explanation when SOLVED!
+        if (isSolved) {
+          const expBox = document.createElement('div');
+          expBox.className = 'mt-4 p-4 rounded-xl border bg-emerald-50/90 border-emerald-200 text-emerald-950 text-xs sm:text-sm';
+
+          const expTitle = document.createElement('div');
+          expTitle.className = 'font-bold text-emerald-800 mb-1';
+          const tryLabel = att === 1 ? '1st Try' : `${att} Tries`;
+          expTitle.textContent = `Correct (${letters[q.correctIndex]}) — Solved in ${tryLabel}`;
+
+          const expText = document.createElement('p');
+          expText.className = 'leading-relaxed';
+          expText.textContent = q.explanation;
+
+          expBox.appendChild(expTitle);
+          expBox.appendChild(expText);
+          article.appendChild(expBox);
+        } else if (isWrongFeedback) {
+          const retryBox = document.createElement('div');
+          retryBox.className = 'mt-4 p-4 rounded-xl border bg-rose-50/80 border-rose-200 text-rose-950 text-xs sm:text-sm';
+
+          const retryTitle = document.createElement('div');
+          retryTitle.className = 'font-bold text-rose-800 mb-1';
+          retryTitle.textContent = `Incorrect — Attempt #${att}. Try again or use a hint!`;
+
+          const retryText = document.createElement('p');
+          retryText.className = 'leading-relaxed';
+          retryText.textContent = 'The correct answer stays hidden until you solve it. Unlock Hint 1 or Hint 2 above to trace the code step-by-step, then select another choice.';
+
+          retryBox.appendChild(retryTitle);
+          retryBox.appendChild(retryText);
+          article.appendChild(retryBox);
+        }
+
+        container.appendChild(article);
+      });
+    }
+
+    // =========================================================================
+    // 5. ZERO-DEPENDENCY SYNCHRONOUS PDF 1.4 BINARY GENERATOR
+    //    (100% Offline, Instant <10ms, Exact Byte Offsets, Includes Resume Code)
+    // =========================================================================
+    function sanitizePdfAscii(str) {
+      return String(str)
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2013\u2014]/g, '-')
+        .replace(/\u2022/g, '*')
+        .replace(/\u00D7/g, 'x')
+        .replace(/\u2713/g, '[OK]')
+        .replace(/\u2715/g, '[X]')
+        .replace(/[^\x20-\x7E\n]/g, '?');
+    }
+
+    function escapePdfString(str) {
+      return sanitizePdfAscii(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    function wrapPdfText(text, maxWidthPts, fontSize, isMono = false) {
+      const clean = sanitizePdfAscii(text);
+      const paragraphs = clean.split('\n');
+      const avgCharWidth = fontSize * (isMono ? 0.60 : 0.51);
+      const maxChars = Math.max(12, Math.floor(maxWidthPts / avgCharWidth));
+      const result = [];
+
+      paragraphs.forEach(para => {
+        if (para.length === 0) {
+          result.push('');
+          return;
+        }
+        const words = para.split(' ');
+        let current = '';
+        words.forEach(word => {
+          if (word.length > maxChars) {
+            if (current) {
+              result.push(current);
+              current = '';
+            }
+            for (let i = 0; i < word.length; i += maxChars) {
+              result.push(word.slice(i, i + maxChars));
+            }
+            return;
+          }
+          const candidate = current ? `${current} ${word}` : word;
+          if (candidate.length <= maxChars) {
+            current = candidate;
+          } else {
+            if (current) result.push(current);
+            current = word;
+          }
+        });
+        if (current) result.push(current);
+      });
+
+      return result;
+    }
+
+    class PurePdfBuilder {
+      constructor() {
+        this.pageWidth = 612;   // US Letter width in pt
+        this.pageHeight = 792;  // US Letter height in pt
+        this.margin = 42;
+        this.usableWidth = this.pageWidth - this.margin * 2;
+        this.pages = [[]];
+        this.y = this.margin;
+      }
+
+      get currentOps() {
+        return this.pages[this.pages.length - 1];
+      }
+
+      addPage() {
+        this.pages.push([]);
+        this.y = this.margin;
+      }
+
+      ensureSpace(neededHeight) {
+        if (this.y + neededHeight > this.pageHeight - this.margin) {
+          this.addPage();
+        }
+      }
+
+      pdfY(topY) {
+        return (this.pageHeight - topY).toFixed(2);
+      }
+
+      drawRect(x, topY, w, h, options = {}) {
+        const { fillRgb, strokeRgb, lineWidth = 0.75 } = options;
+        const ops = this.currentOps;
+        ops.push('q');
+        if (fillRgb) {
+          ops.push(`${fillRgb[0].toFixed(3)} ${fillRgb[1].toFixed(3)} ${fillRgb[2].toFixed(3)} rg`);
+        }
+        if (strokeRgb) {
+          ops.push(`${strokeRgb[0].toFixed(3)} ${strokeRgb[1].toFixed(3)} ${strokeRgb[2].toFixed(3)} RG`);
+          ops.push(`${lineWidth.toFixed(2)} w`);
+        }
+        const bottomY = this.pageHeight - (topY + h);
+        ops.push(`${x.toFixed(2)} ${bottomY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re`);
+        if (fillRgb && strokeRgb) ops.push('B');
+        else if (fillRgb) ops.push('f');
+        else if (strokeRgb) ops.push('S');
+        ops.push('Q');
+      }
+
+      drawText(text, x, baselineTopY, options = {}) {
+        const {
+          font = 'F1', // F1=Helvetica, F2=Helvetica-Bold, F3=Courier
+          size = 10,
+          rgb = [0.06, 0.09, 0.16]
+        } = options;
+        const ops = this.currentOps;
+        const escaped = escapePdfString(text);
+        ops.push('BT');
+        ops.push(`/${font} ${size.toFixed(1)} Tf`);
+        ops.push(`${rgb[0].toFixed(3)} ${rgb[1].toFixed(3)} ${rgb[2].toFixed(3)} rg`);
+        ops.push(`1 0 0 1 ${x.toFixed(2)} ${this.pdfY(baselineTopY)} Tm`);
+        ops.push(`(${escaped}) Tj`);
+        ops.push('ET');
+      }
+
+      drawLines(lines, x, startTopY, lineHeight, options = {}) {
+        let cur = startTopY;
+        lines.forEach(line => {
+          this.drawText(line, x, cur, options);
+          cur += lineHeight;
+        });
+        return cur;
+      }
+
+      buildBlob() {
+        const encoder = new TextEncoder();
+        const chunks = [];
+        let byteOffset = 0;
+        const xrefOffsets = [0]; // Object 0
+
+        function pushText(str) {
+          const bytes = encoder.encode(str);
+          chunks.push(bytes);
+          byteOffset += bytes.length;
+        }
+
+        function startObj(objNum) {
+          xrefOffsets[objNum] = byteOffset;
+          pushText(`${objNum} 0 obj\n`);
+        }
+
+        function endObj() {
+          pushText('endobj\n');
+        }
+
+        // PDF 1.4 Header
+        pushText('%PDF-1.4\n');
+
+        // Object 1: Catalog
+        startObj(1);
+        pushText('<< /Type /Catalog /Pages 2 0 R >>\n');
+        endObj();
+
+        // Object 2: Pages (kids start at obj 6)
+        const numPages = this.pages.length;
+        const pageObjNums = [];
+        for (let i = 0; i < numPages; i++) {
+          pageObjNums.push(6 + i * 2);
+        }
+        startObj(2);
+        pushText(`<< /Type /Pages /Kids [${pageObjNums.map(n => `${n} 0 R`).join(' ')}] /Count ${numPages} >>\n`);
+        endObj();
+
+        // Objects 3, 4, 5: Standard Type1 Fonts
+        startObj(3);
+        pushText('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\n');
+        endObj();
+
+        startObj(4);
+        pushText('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\n');
+        endObj();
+
+        startObj(5);
+        pushText('<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\n');
+        endObj();
+
+        // Page Objects & Content Streams
+        for (let i = 0; i < numPages; i++) {
+          const pageObj = 6 + i * 2;
+          const contentObj = pageObj + 1;
+
+          const pageOps = [...this.pages[i]];
+          const footerText = `Page ${i + 1} of ${numPages}  |  CS1 Fall Semester Exam Interactive Study Report`;
+          pageOps.push('BT');
+          pageOps.push('/F1 8.0 Tf');
+          pageOps.push('0.450 0.500 0.580 rg');
+          pageOps.push(`1 0 0 1 ${this.margin.toFixed(2)} 24.00 Tm`);
+          pageOps.push(`(${escapePdfString(footerText)}) Tj`);
+          pageOps.push('ET');
+
+          const streamBody = pageOps.join('\n') + '\n';
+          const streamBytes = encoder.encode(streamBody);
+
+          startObj(pageObj);
+          pushText(
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.pageWidth} ${this.pageHeight}] ` +
+            `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${contentObj} 0 R >>\n`
+          );
+          endObj();
+
+          startObj(contentObj);
+          pushText(`<< /Length ${streamBytes.length} >>\nstream\n`);
+          chunks.push(streamBytes);
+          byteOffset += streamBytes.length;
+          pushText('endstream\n');
+          endObj();
+        }
+
+        const totalObjects = 6 + numPages * 2;
+        const xrefStartOffset = byteOffset;
+        pushText(`xref\n0 ${totalObjects}\n`);
+        pushText('0000000000 65535 f \n');
+        for (let objId = 1; objId < totalObjects; objId++) {
+          const off = String(xrefOffsets[objId]).padStart(10, '0');
+          pushText(`${off} 00000 n \n`);
+        }
+
+        pushText(
+          `trailer\n<< /Size ${totalObjects} /Root 1 0 R >>\nstartxref\n${xrefStartOffset}\n%%EOF\n`
+        );
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+    }
+
+    let lastGeneratedPdfUrl = null;
+
+    function generateStudyReportPDF() {
+      try {
+        const pdf = new PurePdfBuilder();
+        const letters = ['A', 'B', 'C', 'D'];
+        const studentName = state.studentName.trim() || 'Not Provided';
+        const studentPeriod = state.studentPeriod.trim() || 'N/A';
+        const studentDate = state.studentDate || getTodayISO();
+        const modeLabel = state.mode === 'study' ? 'Study Mode' : 'Practice Test Mode';
+        const resumeToken = encodeResumeToken(state);
+
+        const { total, solvedCount, firstTryCount, totalAttempts, hintsUsedCount, pct } = computeMetrics();
+
+        // 1. Header Banner
+        pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, 56, {
+          fillRgb: [0.06, 0.09, 0.16]
+        });
+        pdf.drawText('CS1 Fall Semester Exam - Interactive Concept Review', pdf.margin + 14, pdf.y + 23, {
+          font: 'F2',
+          size: 14,
+          rgb: [1, 1, 1]
+        });
+        pdf.drawText('CMU CS Academy Python (400x400 Canvas) * Student Attempt & Mastery Study Report', pdf.margin + 14, pdf.y + 41, {
+          font: 'F1',
+          size: 9,
+          rgb: [0.80, 0.84, 0.90]
+        });
+        pdf.y += 66;
+
+        // 2. Student Info & Attempt Metrics Card
+        pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, 52, {
+          fillRgb: [0.97, 0.98, 0.99],
+          strokeRgb: [0.80, 0.84, 0.90]
+        });
+        pdf.drawText(`Student: ${studentName}`, pdf.margin + 12, pdf.y + 18, {
+          font: 'F2',
+          size: 9.5,
+          rgb: [0.06, 0.09, 0.16]
+        });
+        pdf.drawText(`Period: ${studentPeriod}`, pdf.margin + 265, pdf.y + 18, {
+          font: 'F2',
+          size: 9.5,
+          rgb: [0.06, 0.09, 0.16]
+        });
+        pdf.drawText(`Date: ${studentDate}`, pdf.margin + 385, pdf.y + 18, {
+          font: 'F2',
+          size: 9.5,
+          rgb: [0.06, 0.09, 0.16]
+        });
+
+        pdf.drawText(
+          `Solved: ${solvedCount}/${total} (${pct}%)  |  1st-Try Correct: ${firstTryCount}  |  Total Attempts: ${totalAttempts}  |  Hints: ${hintsUsedCount}  |  ${modeLabel}`,
+          pdf.margin + 12,
+          pdf.y + 38,
+          {
+            font: 'F2',
+            size: 8.6,
+            rgb: [0.22, 0.19, 0.64]
+          }
+        );
+        pdf.y += 62;
+
+        // 3. Embedded Resume Code Box (So student can paste it back into the web app later)
+        const tokenLines = wrapPdfText(resumeToken, pdf.usableWidth - 24, 7.2, true);
+        const tokenBoxH = 22 + tokenLines.length * 9.0;
+        pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, tokenBoxH, {
+          fillRgb: [0.94, 0.95, 1.0],
+          strokeRgb: [0.75, 0.80, 0.98]
+        });
+        pdf.drawText('Resume Code (Copy & paste into "Resume Progress" in the web app to continue studying):', pdf.margin + 10, pdf.y + 13, {
+          font: 'F2',
+          size: 8.0,
+          rgb: [0.22, 0.19, 0.64]
+        });
+        pdf.drawLines(tokenLines, pdf.margin + 10, pdf.y + 24, 9.0, {
+          font: 'F3',
+          size: 7.2,
+          rgb: [0.12, 0.16, 0.23]
+        });
+        pdf.y += tokenBoxH + 14;
+
+        // 4. 7-Topic Concept Mastery Summary Table
+        pdf.drawText('7-Topic Concept Mastery Summary', pdf.margin, pdf.y + 10, {
+          font: 'F2',
+          size: 11,
+          rgb: [0.06, 0.09, 0.16]
+        });
+        pdf.y += 18;
+
+        pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, 21, {
+          fillRgb: [0.93, 0.95, 1.0],
+          strokeRgb: [0.78, 0.82, 0.99]
+        });
+        pdf.drawText('CS1 Concept Topic', pdf.margin + 10, pdf.y + 14, { font: 'F2', size: 8.6, rgb: [0.12, 0.11, 0.29] });
+        pdf.drawText('Solved', pdf.margin + 285, pdf.y + 14, { font: 'F2', size: 8.6, rgb: [0.12, 0.11, 0.29] });
+        pdf.drawText('1st-Try', pdf.margin + 345, pdf.y + 14, { font: 'F2', size: 8.6, rgb: [0.12, 0.11, 0.29] });
+        pdf.drawText('Attempts', pdf.margin + 405, pdf.y + 14, { font: 'F2', size: 8.6, rgb: [0.12, 0.11, 0.29] });
+        pdf.drawText('Mastery', pdf.margin + 468, pdf.y + 14, { font: 'F2', size: 8.6, rgb: [0.12, 0.11, 0.29] });
+        pdf.y += 21;
+
+        TOPICS.forEach((topicName, idx) => {
+          const topicQs = QUESTIONS.filter(q => q.topic === topicName);
+          const tTotal = topicQs.length;
+          let tSolved = 0;
+          let tFirst = 0;
+          let tAtt = 0;
+
+          topicQs.forEach(q => {
+            const a = state.attempts[q.id] || 0;
+            tAtt += a;
+            if (state.solved[q.id]) {
+              tSolved++;
+              if (a === 1) tFirst++;
+            }
+          });
+          const tPct = Math.round((tSolved / tTotal) * 100);
+
+          const rowFill = idx % 2 === 0 ? [1, 1, 1] : [0.97, 0.98, 0.99];
+          pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, 19, {
+            fillRgb: rowFill,
+            strokeRgb: [0.88, 0.91, 0.94]
+          });
+          pdf.drawText(topicName, pdf.margin + 10, pdf.y + 13, { font: 'F1', size: 8.5, rgb: [0.12, 0.16, 0.23] });
+          pdf.drawText(`${tSolved} / ${tTotal}`, pdf.margin + 288, pdf.y + 13, { font: 'F1', size: 8.5, rgb: [0.12, 0.16, 0.23] });
+          pdf.drawText(`${tFirst}`, pdf.margin + 355, pdf.y + 13, { font: 'F1', size: 8.5, rgb: [0.12, 0.16, 0.23] });
+          pdf.drawText(`${tAtt}`, pdf.margin + 418, pdf.y + 13, { font: 'F1', size: 8.5, rgb: [0.12, 0.16, 0.23] });
+
+          const pctRgb = tPct >= 80 ? [0.02, 0.59, 0.41] : tPct >= 60 ? [0.85, 0.47, 0.02] : [0.88, 0.11, 0.28];
+          pdf.drawText(`${tPct}%`, pdf.margin + 472, pdf.y + 13, { font: 'F2', size: 8.5, rgb: pctRgb });
+          pdf.y += 19;
+        });
+
+        pdf.y += 18;
+
+        // 5. Question-by-Question Study Breakdown (Attempt Tracking + Active-Recall Protection)
+        pdf.ensureSpace(30);
+        pdf.drawText('Question-by-Question Study Breakdown', pdf.margin, pdf.y + 11, {
+          font: 'F2',
+          size: 11.5,
+          rgb: [0.06, 0.09, 0.16]
+        });
+        pdf.y += 20;
+
+        QUESTIONS.forEach(q => {
+          const ansIdx = state.answers[q.id];
+          const hasAns = ansIdx !== undefined;
+          const isSolved = Boolean(state.solved[q.id]);
+          const att = state.attempts[q.id] || 0;
+          const hLevel = state.hintLevel[q.id] || 0;
+
+          let statusLabel = '';
+          let statusRgb = [0.39, 0.45, 0.55];
+          if (isSolved) {
+            statusLabel = att === 1
+              ? 'SOLVED (1st Try)'
+              : `SOLVED (${att} Tries)`;
+            statusRgb = [0.02, 0.59, 0.41];
+          } else if (att > 0) {
+            statusLabel = att === 1
+              ? 'UNSOLVED (1 Try)'
+              : `UNSOLVED (${att} Tries)`;
+            statusRgb = [0.88, 0.11, 0.28];
+          } else if (hasAns) {
+            statusLabel = 'SELECTED - UNGRADED (0 Tries)';
+            statusRgb = [0.26, 0.22, 0.79];
+          } else {
+            statusLabel = 'UNANSWERED (0 Tries)';
+          }
+
+          const hintTag = hLevel > 0 ? `  [Hints: ${hLevel}/2]` : '';
+          const studentChoiceText = hasAns
+            ? `${letters[ansIdx]}. ${q.options[ansIdx]}`
+            : 'Unanswered';
+
+          const innerWidth = pdf.usableWidth - 20;
+          const promptLines = wrapPdfText(`Q${q.id}. ${q.prompt}`, innerWidth, 9.2, false);
+          const codeLines = q.code ? wrapPdfText(q.code, innerWidth - 10, 8.0, true) : [];
+          const studentLines = wrapPdfText(`Your Answer: ${studentChoiceText}`, innerWidth, 8.6, false);
+
+          let middleLines = [];
+          let bottomLines = [];
+          if (isSolved) {
+            const correctChoiceText = `${letters[q.correctIndex]}. ${q.options[q.correctIndex]}`;
+            middleLines = wrapPdfText(`Correct Answer: ${correctChoiceText}`, innerWidth, 8.6, false);
+            bottomLines = wrapPdfText(`Explanation: ${q.explanation}`, innerWidth, 8.5, false);
+          } else {
+            middleLines = wrapPdfText('Correct Answer: Hidden until solved - review hints below', innerWidth, 8.5, false);
+            bottomLines = wrapPdfText(`Hint 1: ${q.hint1}\nHint 2: ${q.hint2}`, innerWidth, 8.4, false);
+          }
+
+          const codeBlockH = codeLines.length > 0 ? (codeLines.length * 10.2 + 8) : 0;
+          const cardHeight =
+            24 +
+            promptLines.length * 11.5 +
+            codeBlockH +
+            studentLines.length * 11.0 +
+            middleLines.length * 11.0 +
+            bottomLines.length * 10.8 +
+            16;
+
+          pdf.ensureSpace(cardHeight + 8);
+
+          pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, cardHeight, {
+            fillRgb: [1, 1, 1],
+            strokeRgb: isSolved ? [0.65, 0.89, 0.78] : [0.80, 0.84, 0.90]
+          });
+
+          let curY = pdf.y + 14;
+          pdf.drawText(q.topic, pdf.margin + 10, curY, {
+            font: 'F2',
+            size: 8.2,
+            rgb: [0.39, 0.45, 0.55]
+          });
+
+          const rightStatus = `${statusLabel}${hintTag}`;
+          const approxRightWidth = sanitizePdfAscii(rightStatus).length * 4.6;
+          pdf.drawText(rightStatus, Math.max(pdf.margin + 220, pdf.margin + pdf.usableWidth - 10 - approxRightWidth), curY, {
+            font: 'F2',
+            size: 8.2,
+            rgb: statusRgb
+          });
+          curY += 13;
+
+          curY = pdf.drawLines(promptLines, pdf.margin + 10, curY, 11.5, {
+            font: 'F2',
+            size: 9.2,
+            rgb: [0.06, 0.09, 0.16]
+          });
+          curY += 2;
+
+          if (codeLines.length > 0) {
+            pdf.drawRect(pdf.margin + 10, curY - 7, innerWidth, codeBlockH, {
+              fillRgb: [0.95, 0.96, 0.98]
+            });
+            curY = pdf.drawLines(codeLines, pdf.margin + 15, curY + 2, 10.2, {
+              font: 'F3',
+              size: 8.0,
+              rgb: [0.12, 0.16, 0.23]
+            });
+            curY += 6;
+          }
+
+          const studentRgb = isSolved ? [0.02, 0.59, 0.41] : att > 0 ? [0.88, 0.11, 0.28] : [0.39, 0.45, 0.55];
+          curY = pdf.drawLines(studentLines, pdf.margin + 10, curY, 11.0, {
+            font: 'F1',
+            size: 8.6,
+            rgb: studentRgb
+          });
+          curY += 2;
+
+          if (isSolved) {
+            curY = pdf.drawLines(middleLines, pdf.margin + 10, curY, 11.0, {
+              font: 'F2',
+              size: 8.6,
+              rgb: [0.06, 0.09, 0.16]
+            });
+            curY += 2;
+            pdf.drawLines(bottomLines, pdf.margin + 10, curY, 10.8, {
+              font: 'F1',
+              size: 8.5,
+              rgb: [0.20, 0.25, 0.33]
+            });
+          } else {
+            curY = pdf.drawLines(middleLines, pdf.margin + 10, curY, 11.0, {
+              font: 'F2',
+              size: 8.5,
+              rgb: [0.71, 0.33, 0.04]
+            });
+            curY += 2;
+            pdf.drawLines(bottomLines, pdf.margin + 10, curY, 10.8, {
+              font: 'F1',
+              size: 8.4,
+              rgb: [0.20, 0.25, 0.33]
+            });
+          }
+
+          pdf.y += cardHeight + 8;
+        });
+
+        const blob = pdf.buildBlob();
+        if (lastGeneratedPdfUrl) {
+          URL.revokeObjectURL(lastGeneratedPdfUrl);
+        }
+        lastGeneratedPdfUrl = URL.createObjectURL(blob);
+
+        const safeName = (state.studentName.trim() || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const filename = `CS1_Study_Report_${safeName}.pdf`;
+
+        // 1. Trigger direct Blob download
+        const link = document.createElement('a');
+        link.href = lastGeneratedPdfUrl;
+        link.download = filename;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => link.remove(), 250);
+
+        // 2. Render clickable "Download PDF" and "Open PDF in New Tab" links next to buttons
+        renderPdfBackupLinks(lastGeneratedPdfUrl, filename);
+        showToast('Study Report PDF generated and downloaded!', 'success');
+      } catch (err) {
+        showToast('Could not build PDF: ' + (err && err.message ? err.message : 'Unknown error'), 'warning');
+      }
+    }
+
+    function renderPdfBackupLinks(blobUrl, filename) {
+      const targets = [
+        { el: document.getElementById('top-pdf-fallback'), linkClass: 'underline font-bold text-emerald-100 hover:text-white' },
+        { el: document.getElementById('bottom-pdf-fallback'), linkClass: 'underline font-bold text-emerald-900 hover:text-emerald-700' }
+      ];
+
+      targets.forEach(({ el, linkClass }) => {
+        if (!el) return;
+        el.innerHTML = '';
+        el.classList.remove('hidden');
+
+        const prefix = document.createElement('span');
+        prefix.textContent = 'PDF Ready: ';
+        el.appendChild(prefix);
+
+        const dlLink = document.createElement('a');
+        dlLink.href = blobUrl;
+        dlLink.download = filename;
+        dlLink.className = linkClass;
+        dlLink.textContent = 'Download PDF';
+        el.appendChild(dlLink);
+
+        const sep = document.createElement('span');
+        sep.textContent = '  •  ';
+        el.appendChild(sep);
+
+        const openLink = document.createElement('a');
+        openLink.href = blobUrl;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener noreferrer';
+        openLink.className = linkClass;
+        openLink.textContent = 'Open PDF in New Tab';
+        el.appendChild(openLink);
+      });
+    }
+
+    // =========================================================================
+    // 6. EVENT WIRING & INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      hasPersistentStorage = detectPersistentStorage();
+      updateStorageEnvironmentBanner();
+
+      const loadedSync = loadStateSync();
+      if (!loadedSync && hasPersistentStorage) {
+        const rawIdb = await loadFromIndexedDB();
+        if (rawIdb) {
+          try {
+            mergeLoadedState(JSON.parse(rawIdb));
+          } catch (e) {}
+        }
+      }
+
+      syncFormFieldsFromState();
+
+      const nameInput = document.getElementById('student-name');
+      const periodInput = document.getElementById('student-period');
+      const dateInput = document.getElementById('student-date');
+
+      nameInput.addEventListener('input', () => {
+        state.studentName = nameInput.value;
+        saveState();
+      });
+      periodInput.addEventListener('input', () => {
+        state.studentPeriod = periodInput.value;
+        saveState();
+      });
+      dateInput.addEventListener('change', () => {
+        state.studentDate = dateInput.value;
+        saveState();
+      });
+
+      // Resume Code & Backup Modal Controls
+      document.getElementById('header-copy-code-btn').addEventListener('click', copyResumeCodeToClipboard);
+      document.getElementById('bottom-copy-code-btn').addEventListener('click', copyResumeCodeToClipboard);
+      document.getElementById('hide-inline-code-btn').addEventListener('click', () => {
+        document.getElementById('inline-code-fallback').classList.add('hidden');
+      });
+
+      document.getElementById('header-resume-btn').addEventListener('click', openResumeModal);
+      document.getElementById('toolbar-resume-link').addEventListener('click', openResumeModal);
+      document.getElementById('close-resume-modal-btn').addEventListener('click', closeResumeModal);
+      document.getElementById('resume-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'resume-modal') closeResumeModal();
+      });
+
+      document.getElementById('modal-copy-code-btn').addEventListener('click', () => {
+        const box = document.getElementById('current-resume-code-box');
+        box.value = encodeResumeToken(state);
+        box.focus();
+        box.select();
+        try {
+          document.execCommand('copy');
+        } catch (e) {}
+        showToast('Resume Code copied to clipboard!', 'success');
+      });
+
+      document.getElementById('apply-resume-code-btn').addEventListener('click', () => {
+        const raw = document.getElementById('paste-resume-code-input').value;
+        try {
+          const decoded = decodeResumeToken(raw);
+          if (!decoded) {
+            showToast('Invalid Resume Code. Make sure you pasted the entire CS1R-... string.', 'warning');
+            return;
+          }
+          mergeLoadedState(decoded);
+          saveState();
+          syncFormFieldsFromState();
+          updateDashboard();
+          renderQuestions();
+          closeResumeModal();
+          const { solvedCount, total } = computeMetrics();
+          showToast(`Progress restored! (${solvedCount} / ${total} solved)`, 'success');
+        } catch (err) {
+          showToast('Could not read Resume Code. Check for missing characters.', 'warning');
+        }
+      });
+
+      document.getElementById('download-json-btn').addEventListener('click', () => {
+        const payload = {
+          app: 'CS1 Fall Semester Exam Interactive Concept Review',
+          exportedAt: new Date().toISOString(),
+          resumeCode: encodeResumeToken(state),
+          state
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const safeName = (state.studentName.trim() || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CS1_Progress_Backup_${safeName}.json`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 250);
+        showToast('Progress backup (.json) downloaded!', 'success');
+      });
+
+      document.getElementById('upload-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const restored = parsed.state ? parsed.state : parsed.resumeCode ? decodeResumeToken(parsed.resumeCode) : parsed;
+            if (!restored || typeof restored !== 'object') {
+              showToast('Invalid backup file.', 'warning');
+              return;
+            }
+            mergeLoadedState(restored);
+            saveState();
+            syncFormFieldsFromState();
+            updateDashboard();
+            renderQuestions();
+            closeResumeModal();
+            const { solvedCount, total } = computeMetrics();
+            showToast(`Backup file restored! (${solvedCount} / ${total} solved)`, 'success');
+          } catch (err) {
+            showToast('Could not parse backup .json file.', 'warning');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Mode Switcher
+      document.getElementById('mode-study-btn').addEventListener('click', () => {
+        state.mode = 'study';
+        saveState();
+        updateDashboard();
+        renderQuestions();
+      });
+
+      document.getElementById('mode-test-btn').addEventListener('click', () => {
+        state.mode = 'test';
+        saveState();
+        updateDashboard();
+        renderQuestions();
+      });
+
+      // Topic Dropdown
+      const topicSelect = document.getElementById('topic-select');
+      topicSelect.addEventListener('change', () => {
+        state.selectedTopic = topicSelect.value;
+        saveState();
+        updateDashboard();
+        renderQuestions();
+      });
+
+      // Grade Practice Test
+      function gradePracticeTest() {
+        let newlyGraded = 0;
+        QUESTIONS.forEach(q => {
+          if (state.solved[q.id]) return;
+          const choice = state.answers[q.id];
+          if (choice === undefined) return;
+
+          if (state.lastGradedChoice[q.id] !== choice) {
+            state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
+            state.lastGradedChoice[q.id] = choice;
+            newlyGraded++;
+          }
+          state.checked[q.id] = true;
+          if (choice === q.correctIndex) {
+            state.solved[q.id] = true;
+          }
+        });
+
+        state.testSubmitted = true;
+        saveState();
+        updateDashboard();
+        renderQuestions();
+
+        const { solvedCount, total, pct } = computeMetrics();
+        if (newlyGraded > 0) {
+          showToast(`Graded ${newlyGraded} question(s)! Total Solved: ${solvedCount}/${total} (${pct}%)`, 'success');
+        } else {
+          showToast(`No new answers to grade. Total Solved: ${solvedCount}/${total} (${pct}%)`, 'info');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.getElementById('top-grade-test-btn').addEventListener('click', gradePracticeTest);
+      document.getElementById('bottom-grade-test-btn').addEventListener('click', gradePracticeTest);
+
+      // Instant Offline PDF Export Buttons
+      document.getElementById('top-pdf-btn').addEventListener('click', generateStudyReportPDF);
+      document.getElementById('bottom-pdf-btn').addEventListener('click', generateStudyReportPDF);
+
+      // Initial Render
+      updateDashboard();
+      renderQuestions();
+    });
+  </script>
+</body>
+</html>
