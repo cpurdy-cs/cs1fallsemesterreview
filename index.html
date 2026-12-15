@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS1 Fall Semester Exam — Interactive Concept Review</title>
+  <title>CS1 Fall Semester — Interactive Concept Review</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -128,7 +128,7 @@
             </div>
 
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              CS1 Fall Semester Exam — Interactive Concept Review
+              CS1 Fall Semester — Interactive Concept Review
             </h1>
             <p class="text-slate-300 text-xs sm:text-sm">
               38 concept-aligned practice problems across 7 topics with attempt tracking, progressive hints, and offline PDF study reports.
@@ -1001,7 +1001,7 @@
     // =========================================================================
     // 2. MULTI-LAYER PERSISTENCE, RESUME TOKEN & SANDBOX GUARD
     // =========================================================================
-    const STORAGE_KEY = 'cs1_fall_exam_review_v5';
+    const STORAGE_KEY = 'cs1_fall_review_v5';
     const WINDOW_NAME_PREFIX = 'CS1_REVIEW_V5::';
     const RESUME_PREFIX = 'CS1R-';
 
@@ -2036,7 +2036,7 @@
           const contentObj = pageObj + 1;
 
           const pageOps = [...this.pages[i]];
-          const footerText = `Page ${i + 1} of ${numPages}  |  CS1 Fall Semester Exam Interactive Study Report`;
+          const footerText = `Page ${i + 1} of ${numPages}  |  CS1 Fall Semester Interactive Study Report`;
           pageOps.push('BT');
           pageOps.push('/F1 8.0 Tf');
           pageOps.push('0.450 0.500 0.580 rg');
@@ -2097,7 +2097,7 @@
         pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, 56, {
           fillRgb: [0.06, 0.09, 0.16]
         });
-        pdf.drawText('CS1 Fall Semester Exam - Interactive Concept Review', pdf.margin + 14, pdf.y + 23, {
+        pdf.drawText('CS1 Fall Semester - Interactive Concept Review', pdf.margin + 14, pdf.y + 23, {
           font: 'F2',
           size: 14,
           rgb: [1, 1, 1]
@@ -2505,7 +2505,7 @@
 
       document.getElementById('download-json-btn').addEventListener('click', () => {
         const payload = {
-          app: 'CS1 Fall Semester Exam Interactive Concept Review',
+          app: 'CS1 Fall Semester Interactive Concept Review',
           exportedAt: new Date().toISOString(),
           resumeCode: encodeResumeToken(state),
           state
