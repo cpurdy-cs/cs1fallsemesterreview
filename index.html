@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS1 Fall Semester — Interactive Concept Review</title>
+  <title>CS1 Fall Semester  — Interactive Concept Review</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -44,6 +44,16 @@
       font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
       white-space: pre;
       tab-size: 4;
+    }
+
+    @keyframes feedbackPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.012); }
+      100% { transform: scale(1); }
+    }
+
+    .feedback-pulse {
+      animation: feedbackPulse 0.32s ease-out;
     }
   </style>
 </head>
@@ -128,7 +138,7 @@
             </div>
 
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              CS1 Fall Semester — Interactive Concept Review
+              CS1 Fall Semester  — Interactive Concept Review
             </h1>
             <p class="text-slate-300 text-xs sm:text-sm">
               38 concept-aligned practice problems across 7 topics with attempt tracking, progressive hints, and offline PDF study reports.
@@ -1001,7 +1011,7 @@
     // =========================================================================
     // 2. MULTI-LAYER PERSISTENCE, RESUME TOKEN & SANDBOX GUARD
     // =========================================================================
-    const STORAGE_KEY = 'cs1_fall_review_v5';
+    const STORAGE_KEY = 'cs1_fall__review_v5';
     const WINDOW_NAME_PREFIX = 'CS1_REVIEW_V5::';
     const RESUME_PREFIX = 'CS1R-';
 
@@ -1022,6 +1032,10 @@
       lastGradedChoice: {},      // { [qId]: optionIndex } — prevents duplicate counts
       hintLevel: {}              // { [qId]: 0 | 1 | 2 }
     };
+
+    // Transient UI-only notices per question (e.g., unselected warning or Practice Test Mode reminder)
+    const transientNotice = {};
+    let pulseQuestionId = null;
 
     function getTodayISO() {
       const now = new Date();
@@ -1523,12 +1537,14 @@
 
       filtered.forEach(q => {
         const selectedIdx = state.answers[q.id];
-        const hasSelected = selectedIdx !== undefined;
+        const hasSelected = selectedIdx !== undefined && selectedIdx !== null;
         const hLevel = state.hintLevel[q.id] || 0;
         const isSolved = Boolean(state.solved[q.id]);
         const att = state.attempts[q.id] || 0;
         const isCurrentlyChecked = Boolean(state.checked[q.id] && hasSelected);
         const isWrongFeedback = !isSolved && isCurrentlyChecked;
+        const noticeMsg = transientNotice[q.id] || '';
+        const shouldPulse = pulseQuestionId === q.id;
 
         // Card container
         const article = document.createElement('article');
@@ -1662,21 +1678,11 @@
             if (isSolved) return;
             state.currentQuestionId = q.id;
             state.answers[q.id] = idx;
-            // In Study Mode, evaluate immediately on click (ignoring duplicate clicks on the same choice)
-            if (state.mode === 'study') {
-              if (state.lastGradedChoice[q.id] !== idx) {
-                state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
-                state.lastGradedChoice[q.id] = idx;
-              }
-              state.checked[q.id] = true;
-              if (idx === q.correctIndex) {
-                state.solved[q.id] = true;
-              }
-            } else {
-              // In Practice Test Mode, clear previous checked banner when picking a new choice before re-grading
-              if (state.lastGradedChoice[q.id] !== idx) {
-                state.checked[q.id] = false;
-              }
+            delete transientNotice[q.id];
+
+            // Clear previous wrong banner if picking a different option before clicking Check Answer / Grade
+            if (state.lastGradedChoice[q.id] !== idx) {
+              state.checked[q.id] = false;
             }
             saveState();
             renderQuestions();
@@ -1688,7 +1694,7 @@
 
         article.appendChild(optionsList);
 
-        // Action Buttons Row (Two-Tier Progressive Hints + Check Answer in Study Mode)
+        // Action Buttons Row (Two-Tier Progressive Hints + Always-Active Check Answer Button)
         const actionRow = document.createElement('div');
         actionRow.className = 'flex flex-wrap items-center justify-between gap-2.5 mt-4 pt-3.5 border-t border-slate-100';
 
@@ -1730,43 +1736,76 @@
 
         actionRow.appendChild(hintControls);
 
-        if (state.mode === 'study') {
-          const checkBtn = document.createElement('button');
-          checkBtn.type = 'button';
-          const canCheck = hasSelected && !isSolved;
-          checkBtn.disabled = !canCheck;
-          checkBtn.className = `inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-            isSolved
-              ? 'bg-emerald-100 text-emerald-800 cursor-default'
-              : canCheck
-                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer'
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-          }`;
-          checkBtn.textContent = isSolved ? 'Solved' : 'Check Answer';
-          checkBtn.addEventListener('click', () => {
-            if (isSolved) return;
-            const choice = state.answers[q.id];
-            if (choice === undefined) {
-              showToast('Select an answer choice first.', 'warning');
-              return;
-            }
-            state.currentQuestionId = q.id;
-            if (state.lastGradedChoice[q.id] !== choice) {
-              state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
-              state.lastGradedChoice[q.id] = choice;
-            }
-            state.checked[q.id] = true;
-            if (choice === q.correctIndex) {
-              state.solved[q.id] = true;
-            }
-            saveState();
+        // Always render an active, clickable Check Answer button so it never fails silently
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = `inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          isSolved
+            ? 'bg-emerald-100 hover:bg-emerald-200/80 text-emerald-800 border border-emerald-300'
+            : hasSelected
+              ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-xs'
+              : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+        }`;
+        checkBtn.textContent = isSolved ? 'Solved ✓' : 'Check Answer';
+        checkBtn.addEventListener('click', () => {
+          state.currentQuestionId = q.id;
+          pulseQuestionId = q.id;
+
+          // 1. Practice Test Mode active -> show clear inline notice on this card
+          if (state.mode === 'test') {
+            transientNotice[q.id] = "Practice Test Mode is active — switch to Study Mode at the top to check individual questions, or click 'Grade Practice Test' when you finish.";
             renderQuestions();
-            updateDashboard();
-          });
-          actionRow.appendChild(checkBtn);
-        }
+            pulseQuestionId = null;
+            return;
+          }
+
+          // 2. No option selected -> show clear inline warning on this card
+          const choice = state.answers[q.id];
+          if (choice === undefined || choice === null) {
+            transientNotice[q.id] = 'Please select an option (A, B, C, or D) before clicking Check Answer.';
+            renderQuestions();
+            pulseQuestionId = null;
+            return;
+          }
+
+          delete transientNotice[q.id];
+
+          // 3. Already solved -> pulse confirmation banner
+          if (state.solved[q.id]) {
+            renderQuestions();
+            pulseQuestionId = null;
+            return;
+          }
+
+          // 4. Grade unselected/new choice without double-counting spam clicks on the same option
+          if (state.lastGradedChoice[q.id] !== choice) {
+            state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
+            state.lastGradedChoice[q.id] = choice;
+          }
+          state.checked[q.id] = true;
+
+          if (choice === q.correctIndex) {
+            state.solved[q.id] = true;
+          }
+
+          saveState();
+          renderQuestions();
+          updateDashboard();
+          pulseQuestionId = null;
+        });
+        actionRow.appendChild(checkBtn);
 
         article.appendChild(actionRow);
+
+        // Transient Inline Notice Banner (Unselected Warning or Practice Test Mode Reminder)
+        if (noticeMsg) {
+          const noticeBox = document.createElement('div');
+          noticeBox.className = `mt-4 p-3.5 rounded-xl border bg-amber-50 border-amber-300 text-amber-950 text-xs sm:text-sm font-medium ${
+            shouldPulse ? 'feedback-pulse' : ''
+          }`;
+          noticeBox.textContent = noticeMsg;
+          article.appendChild(noticeBox);
+        }
 
         // Progressive Hints Box (Pure Plain Text via textContent)
         if (hLevel >= 1) {
@@ -1808,12 +1847,14 @@
         // ONLY reveal correct answer & explanation when SOLVED!
         if (isSolved) {
           const expBox = document.createElement('div');
-          expBox.className = 'mt-4 p-4 rounded-xl border bg-emerald-50/90 border-emerald-200 text-emerald-950 text-xs sm:text-sm';
+          expBox.className = `mt-4 p-4 rounded-xl border bg-emerald-50/90 border-emerald-200 text-emerald-950 text-xs sm:text-sm ${
+            shouldPulse ? 'feedback-pulse' : ''
+          }`;
 
           const expTitle = document.createElement('div');
           expTitle.className = 'font-bold text-emerald-800 mb-1';
-          const tryLabel = att === 1 ? '1st Try' : `${att} Tries`;
-          expTitle.textContent = `Correct (${letters[q.correctIndex]}) — Solved in ${tryLabel}`;
+          const tryLabel = att === 1 ? 'Try #1' : `Try #${att}`;
+          expTitle.textContent = `Correct! (${letters[q.correctIndex]}) — Solved on ${tryLabel}`;
 
           const expText = document.createElement('p');
           expText.className = 'leading-relaxed';
@@ -1824,11 +1865,13 @@
           article.appendChild(expBox);
         } else if (isWrongFeedback) {
           const retryBox = document.createElement('div');
-          retryBox.className = 'mt-4 p-4 rounded-xl border bg-rose-50/80 border-rose-200 text-rose-950 text-xs sm:text-sm';
+          retryBox.className = `mt-4 p-4 rounded-xl border bg-amber-50/90 border-rose-200 text-rose-950 text-xs sm:text-sm ${
+            shouldPulse ? 'feedback-pulse' : ''
+          }`;
 
           const retryTitle = document.createElement('div');
           retryTitle.className = 'font-bold text-rose-800 mb-1';
-          retryTitle.textContent = `Incorrect — Attempt #${att}. Try again or use a hint!`;
+          retryTitle.textContent = `Not quite (Attempt #${att}) — Review the hints or choose another option and click Check Answer again.`;
 
           const retryText = document.createElement('p');
           retryText.className = 'leading-relaxed';
@@ -2036,7 +2079,7 @@
           const contentObj = pageObj + 1;
 
           const pageOps = [...this.pages[i]];
-          const footerText = `Page ${i + 1} of ${numPages}  |  CS1 Fall Semester Interactive Study Report`;
+          const footerText = `Page ${i + 1} of ${numPages}  |  CS1 Fall Semester  Interactive Study Report`;
           pageOps.push('BT');
           pageOps.push('/F1 8.0 Tf');
           pageOps.push('0.450 0.500 0.580 rg');
@@ -2097,7 +2140,7 @@
         pdf.drawRect(pdf.margin, pdf.y, pdf.usableWidth, 56, {
           fillRgb: [0.06, 0.09, 0.16]
         });
-        pdf.drawText('CS1 Fall Semester - Interactive Concept Review', pdf.margin + 14, pdf.y + 23, {
+        pdf.drawText('CS1 Fall Semester  - Interactive Concept Review', pdf.margin + 14, pdf.y + 23, {
           font: 'F2',
           size: 14,
           rgb: [1, 1, 1]
@@ -2505,7 +2548,7 @@
 
       document.getElementById('download-json-btn').addEventListener('click', () => {
         const payload = {
-          app: 'CS1 Fall Semester Interactive Concept Review',
+          app: 'CS1 Fall Semester  Interactive Concept Review',
           exportedAt: new Date().toISOString(),
           resumeCode: encodeResumeToken(state),
           state
